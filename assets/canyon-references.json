@@ -1,0 +1,29 @@
+{
+  "meaning": "Gazetteer reference points, not canyon boundaries or complete axes",
+  "features": [
+    {
+      "id": "ameghino-system",
+      "name": "Ca\u00f1\u00f3n Ameghino",
+      "longitude": -57.333333,
+      "latitude": -43.333333,
+      "source": "https://marineregions.org/gazetteer.php?id=6662&p=details",
+      "grid_index": 6346,
+      "x": 4.054092637581569,
+      "z": -11.604707920498933,
+      "depth_m": 3488.0,
+      "y": -40.18416360131988
+    },
+    {
+      "id": "brown-system",
+      "name": "Ca\u00f1\u00f3n Almirante Brown",
+      "longitude": -57.916667,
+      "latitude": -45.416667,
+      "source": "https://marineregions.org/gazetteer.php?id=6660&p=details",
+      "grid_index": 11842,
+      "x": 0.8809071950342872,
+      "z": 4.847790430778261,
+      "depth_m": 3403.0,
+      "y": -40.14795921876352
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "status": "downloaded_bathymetry_extent_not_campaign_boundary",
+  "bounds": {
+    "west": -62,
+    "east": -54,
+    "north": -41,
+    "south": -48.5
+  },
+  "corners": [
+    {
+      "longitude": -62,
+      "latitude": -41,
+      "x": -23.884365236138184,
+      "z": -29.144151719363588
+    },
+    {
+      "longitude": -54,
+      "latitude": -41,
+      "x": 23.884365239212915,
+      "z": -29.692199388384434
+    },
+    {
+      "longitude": -54,
+      "latitude": -48.5,
+      "x": 21.70375748922765,
+      "z": 29.450826245089072
+    },
+    {
+      "longitude": -62,
+      "latitude": -48.5,
+      "x": -20.244021209467338,
+      "z": 30.000000001202594
+    }
+  ],
+  "source": "User revised SVG aligned to QGIS; complete source GeoTIFF extent"
+}
