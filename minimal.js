@@ -181,6 +181,83 @@ const thrusterMarkers=[
  {center:[.10,.455,-.27],plane:'y'}, {center:[.10,.455,.27],plane:'y'}
 ];
 const thrusterPoint=new THREE.Vector3();
+// Separamos las hélices de sus carcasas sin cambiar la posición ni el material original.
+const thrusterRotors=[];
+function bindThrusterRotors(model){
+ model.updateMatrixWorld(true);
+ const inverseModel=model.matrixWorld.clone().invert(),point=new THREE.Vector3();
+ const meshes=[];model.traverse(mesh=>{if(mesh.isMesh&&!mesh.isSkinnedMesh)meshes.push(mesh);});
+ for(const mesh of meshes){
+  const original=mesh.geometry,position=original.attributes.position,index=original.index;
+  if(!position||!index)continue;
+  const matrix=inverseModel.clone().multiply(mesh.matrixWorld),modelPositions=[];
+  for(let i=0;i<position.count;i++)modelPositions.push(point.fromBufferAttribute(position,i).applyMatrix4(matrix).clone());
+  const selected=thrusterMarkers.map(()=>[]),remaining=[];
+  const inside=(p,marker)=>{
+   const axis=marker.plane==='x'?0:marker.plane==='y'?1:2;
+   const delta=[p.x-marker.center[0],p.y-marker.center[1],p.z-marker.center[2]];
+   return Math.abs(delta[axis])<.032&&Math.hypot(delta[(axis+1)%3],delta[(axis+2)%3])<.104;
+  };
+  let part=mesh,propulsor='';
+   while(part&&part!==model){if(part.name.startsWith('Propulsor_')){propulsor=part.name;break;}part=part.parent;}
+   const allowed=propulsor.includes('lateral')?[2]:propulsor.includes('vertical_01')?[4]:propulsor.includes('vertical_02')?[3]:[0,1];
+   for(let t=0;t<index.count;t+=3){
+   const triangle=[index.getX(t),index.getX(t+1),index.getX(t+2)];
+   const rotor=thrusterMarkers.findIndex((marker,i)=>allowed.includes(i)&&triangle.every(v=>inside(modelPositions[v],marker)));
+   (rotor<0?remaining:selected[rotor]).push(...triangle);
+  }
+  if(!selected.some(triangles=>triangles.length))continue;
+  mesh.geometry=original.clone();mesh.geometry.setIndex(remaining);
+  selected.forEach((triangles,i)=>{
+   if(!triangles.length)return;
+   const marker=thrusterMarkers[i],inverse=matrix.clone().invert();
+   const center=new THREE.Vector3(...marker.center).applyMatrix4(inverse);
+   const axis=new THREE.Vector3(marker.plane==='x'?1:0,marker.plane==='y'?1:0,marker.plane==='z'?1:0).transformDirection(inverse);
+   const geometry=original.clone(),positions=new Float32Array(position.count*3);
+   for(let v=0;v<position.count;v++)point.fromBufferAttribute(position,v).sub(center).toArray(positions,v*3);
+   geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(triangles);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   const pivot=new THREE.Group();pivot.name='Helice_animada_'+(i+1);pivot.position.copy(center);
+   const rotor=new THREE.Mesh(geometry,mesh.material);pivot.add(rotor);mesh.add(pivot);
+   thrusterRotors.push({pivot,axis,marker:i});
+  });
+ }
+}
+let thrusterBubbles;
+function updateThrusterMotion(){
+ const q=storyScrollProgress,stage=q<.935?0:q<.995?1:2;
+ const start=[.885,.947,1.012][stage],end=[.925,.987,1.045][stage];
+ const phase=THREE.MathUtils.clamp((q-start)/(end-start),0,1);
+ const active=q>=.885&&q<=1.045&&!calmMotion;
+ for(const rotor of thrusterRotors){
+  const visible=stage===0?rotor.marker<2:stage===1?rotor.marker===2:rotor.marker>2;
+  rotor.pivot.quaternion.setFromAxisAngle(rotor.axis,active&&visible?-phase*Math.PI*10:0);
+ }
+ if(!thrusterBubbles){
+  const count=40,geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
+  geometry.setAttribute('bubbleAlpha',new THREE.BufferAttribute(new Float32Array(count),1));
+  geometry.setAttribute('bubbleSize',new THREE.BufferAttribute(Float32Array.from({length:count},(_,i)=>3+(i%4)),1));
+  thrusterBubbles=new THREE.Points(geometry,bubbleMaterial);thrusterBubbles.frustumCulled=false;scene.add(thrusterBubbles);
+ }
+ thrusterBubbles.visible=active&&phase>0&&phase<1;
+ if(!thrusterBubbles.visible)return;
+ const indices=stage===0?[0,1]:stage===1?[2]:[3,4],geometry=thrusterBubbles.geometry;
+ const envelope=THREE.MathUtils.smoothstep(phase,0,.10)*(1-THREE.MathUtils.smoothstep(phase,.88,1));
+ const origin=new THREE.Vector3();
+ for(let i=0;i<40;i++){
+  const marker=thrusterMarkers[indices[i%indices.length]],age=(phase*3+i*.61803398875)%1;
+  const spread=.025+age*.085,angle=i*2.39996;
+  origin.set(...marker.center);
+  if(marker.plane==='x')origin.x+=.055+age*.12;
+  if(marker.plane==='z')origin.z+=.055+age*.12;
+  origin.x+=Math.cos(angle)*spread;origin.z+=Math.sin(angle)*spread;origin.y+=.035+age*.50;
+  rovDimensionModel.localToWorld(origin);
+  geometry.attributes.position.setXYZ(i,origin.x,origin.y,origin.z);
+  geometry.attributes.bubbleAlpha.setX(i,Math.sin(age*Math.PI)*.8*envelope);
+ }
+ geometry.attributes.position.needsUpdate=true;geometry.attributes.bubbleAlpha.needsUpdate=true;
+}
+
 function updateThrusterCallout(){
  if(!ready||!rovDimensionModel)return;
  const q=storyScrollProgress;
@@ -484,7 +561,7 @@ buildContours();terrain.material.transparent=true;terrain.material.opacity=0;
 // Illustrative path to a deeper sector; reference depths sampled from GEBCO.
 for(const point of deepRoute.points){route.push(new THREE.Vector3(point.x,point.y+1.5,point.z));routeDepths.push(point.depth_m);}
 boatPos.set(route[0].x,0,route[0].z);oceanGroup.position.copy(boatPos);shipTex.colorSpace=THREE.SRGBColorSpace;ship=new THREE.Sprite(new THREE.SpriteMaterial({map:shipTex,transparent:true,alphaTest:.05,depthWrite:false}));ship.material.color.set(0x9fadc0);ship.material.fog=false;ship.renderOrder=3;ship.material.depthTest=false;ship.scale.set(15,5,1);ship.position.copy(boatPos).add(new THREE.Vector3(0,2.1,0));scene.add(ship);const surfaceCanvas=document.createElement('canvas');surfaceCanvas.width=512;surfaceCanvas.height=32;const ctx=surfaceCanvas.getContext('2d');const glow=ctx.createLinearGradient(0,0,0,32);glow.addColorStop(0,'rgba(110,220,250,0)');glow.addColorStop(.43,'rgba(110,220,250,.12)');glow.addColorStop(.5,'rgba(195,247,255,.9)');glow.addColorStop(.57,'rgba(110,220,250,.12)');glow.addColorStop(1,'rgba(110,220,250,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,512,32);const surfaceTexture=new THREE.CanvasTexture(surfaceCanvas);surfaceMarker=new THREE.Sprite(new THREE.SpriteMaterial({map:surfaceTexture,transparent:true,depthWrite:false,depthTest:false}));surfaceMarker.scale.set(30,.35,1);surfaceMarker.renderOrder=2;surfaceMarker.position.copy(boatPos);surfaceMarker.visible=false;scene.add(surfaceMarker);
-rov=new THREE.Group();const obj=gltf.scene;rovDimensionModel=obj;obj.traverse(part=>{if(!part.isMesh)return;for(const material of (Array.isArray(part.material)?part.material:[part.material])){material.fog=false;material.opacity=1;if(material.isMeshStandardMaterial){material.metalness=0;material.roughness=.8;if(material.map){material.emissive.set(0xffffff);material.emissiveMap=material.map;material.emissiveIntensity=.4;}else{material.emissive.copy(material.color);material.emissiveIntensity=.12;}}material.needsUpdate=true;}});if(!obj.getObjectByName('SUBASTIAN_lateral_01'))paintRovName(obj);bindRovJoints(obj);const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=1.45/Math.max(size.x,size.y,size.z);rovHalfHeight=size.y*scale*.5;rovRadius=Math.hypot(size.x,size.z)*scale*.5;obj.position.sub(center);const inner=new THREE.Group();inner.add(obj);inner.scale.setScalar(scale);rov.add(inner);scene.add(rov);
+rov=new THREE.Group();const obj=gltf.scene;rovDimensionModel=obj;obj.traverse(part=>{if(!part.isMesh)return;for(const material of (Array.isArray(part.material)?part.material:[part.material])){material.fog=false;material.opacity=1;if(material.isMeshStandardMaterial){material.metalness=0;material.roughness=.8;if(material.map){material.emissive.set(0xffffff);material.emissiveMap=material.map;material.emissiveIntensity=.4;}else{material.emissive.copy(material.color);material.emissiveIntensity=.12;}}material.needsUpdate=true;}});if(!obj.getObjectByName('SUBASTIAN_lateral_01'))paintRovName(obj);bindRovJoints(obj);const box=new THREE.Box3().setFromObject(obj),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=1.45/Math.max(size.x,size.y,size.z);rovHalfHeight=size.y*scale*.5;rovRadius=Math.hypot(size.x,size.z)*scale*.5;bindThrusterRotors(obj);obj.position.sub(center);const inner=new THREE.Group();inner.add(obj);inner.scale.setScalar(scale);rov.add(inner);scene.add(rov);
 // The Meshy vehicle faces local -X. Four fixtures sit across its front bar.
 frontLights=new THREE.Group();frontLights.scale.setScalar(1/scale);inner.add(frontLights);
 const beamMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
@@ -764,6 +841,7 @@ function animate(now){
   marineMaterial.uniforms.lightOrigin.value.copy(rov.position);
   marineMaterial.uniforms.lightForward.value.copy(forward);
   marineMaterial.uniforms.strength.value=strength;
+  updateThrusterMotion();
   updateRovBubbles(dt,now);
   $('light-toggle').hidden=close<.3||(inspecting&&frontal<.1);const closingFade=THREE.MathUtils.smoothstep(progress,1.20,1.30);$('scene-fade').style.opacity=closingFade;const comparisonCounterFade=THREE.MathUtils.smoothstep(progress,.425,.45)*(1-THREE.MathUtils.smoothstep(progress,.59,.615));$('depth-counter').style.opacity=(1-closingFade)*(1-Math.max(comparisonCounterFade,foamView,levelTour));$('depth-counter').style.marginTop=(host.clientWidth<=500?-130*comparison:0)+'px';
  }
