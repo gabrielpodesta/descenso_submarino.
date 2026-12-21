@@ -1003,7 +1003,7 @@ function cleanProjectedCanyon(points){
 function drawCanyonTraces(elapsed,w,h){
  if(!canyonTraceGraphics)prepareCanyonTraces();
  // El alejamiento controla el desvanecimiento: no depende del tiempo transcurrido.
- const fade=1-THREE.MathUtils.smootherstep(progress,1.006,1.09);
+ const fade=THREE.MathUtils.lerp(1,.24,THREE.MathUtils.smootherstep(progress,1.035,1.115));
  canyonTraceGraphics.forEach((branches,i)=>branches.forEach(trace=>{
   const fraction=calmMotion?1:THREE.MathUtils.clamp((elapsed-canyonTraceStart[i]-trace.start)/trace.duration,0,1);
   const count=Math.floor(fraction*(trace.points.length-1));let d='',tip=null;const projected=[];
@@ -1082,7 +1082,7 @@ function updateStoryLabels(){
  }
  const areaLeft=Math.max(14,minX-22),areaTop=Math.max(24,minY-24);
  const areaRight=Math.min(w-14,maxX+22),areaBottom=Math.min(h-24,maxY+112);
- const systemAlpha=THREE.MathUtils.smoothstep(progress,.965,.985)*(1-THREE.MathUtils.smoothstep(progress,1.115,1.16));
+ const systemAlpha=THREE.MathUtils.smoothstep(progress,.965,.985)*(1-THREE.MathUtils.smoothstep(progress,1.16,1.20));
  $('canyon-system-labels').style.opacity=systemAlpha;
  const canyonTypingElapsed=Math.max(0,canyonScrollClock()-canyonRevealDelay);
  drawCanyonTraces(canyonTypingElapsed,w,h);
@@ -1099,11 +1099,18 @@ function updateStoryLabels(){
   const lines=canyonNames[i],nameElapsed=canyonTypingElapsed-canyonNameStart[i],typed=calmMotion?lines.join('').length:Math.max(0,Math.floor(nameElapsed/canyonCharacterMs));
   let remaining=typed;
   text.querySelectorAll('tspan').forEach((span,j)=>{span.textContent=lines[j].slice(0,Math.max(0,remaining));remaining-=lines[j].length;});
-  const startX=labelX+100;
-  line.setAttribute('x1',startX);line.setAttribute('y1',y);line.setAttribute('x2',x);line.setAttribute('y2',y);
-  line.style.opacity=0;
-  dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.style.opacity=0;
   text.setAttribute('transform',`translate(${labelX},${labelY})`);
+  // Dos flechas finas unen los nombres con sus trazados durante el alejamiento.
+  const trace=canyonTraceGraphics[i][0],anchor=trace.points[Math.round((trace.points.length-1)*(i===0?.42:.40))].clone().project(camera);
+  const targetX=(anchor.x+1)*w/2,targetY=(1-anchor.y)*h/2;
+  const labelBounds=text.getBBox(),rightward=targetX>labelX+labelBounds.width*.5;
+  const startX=labelX+(rightward?labelBounds.x+labelBounds.width+12:labelBounds.x-12),startY=labelY+labelBounds.y+labelBounds.height*.5;
+  const dx=targetX-startX,dy=targetY-startY,length=Math.hypot(dx,dy),gap=6/Math.max(length,1);
+  line.setAttribute('x1',startX);line.setAttribute('y1',startY);line.setAttribute('x2',targetX-dx*gap);line.setAttribute('y2',targetY-dy*gap);
+  const arrowReveal=THREE.MathUtils.smootherstep(progress,1.025,1.06);
+  line.setAttribute('pathLength','1');line.setAttribute('stroke-dasharray','1');line.setAttribute('stroke-dashoffset',String(1-arrowReveal));
+  line.style.opacity=length>18&&anchor.z>-1&&anchor.z<1?String(.8*arrowReveal):'0';
+  dot.style.opacity=0;
  });
  const scaleA=new THREE.Vector3(-16,height(-16,13)+.05,13).project(camera),scaleB=new THREE.Vector3(-16+100000/geographyData.horizontal_m_per_unit,height(-16+100000/geographyData.horizontal_m_per_unit,13)+.05,13).project(camera);
  const scaleGroup=$('map-distance-scale'),scaleLine=scaleGroup.querySelector('line'),scaleText=scaleGroup.querySelector('text');
