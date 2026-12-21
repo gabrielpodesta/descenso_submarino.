@@ -305,7 +305,7 @@ const componentSteps=[
  {start:.97,end:1.055,typeStart:.979,typeEnd:1.003,arrowStart:1.006,arrowEnd:1.018,fadeStart:1.043,title:'Cámaras y sensores científicos',body:''},
  {start:1.055,end:1.16,typeStart:1.065,typeEnd:1.100,arrowStart:1.103,arrowEnd:1.115,fadeStart:1.146,title:'Plataforma de carga modular',body:'Permite transportar instrumentos científicos y almacenar muestras'}
 ];
-function lightingScrollFlash(){const t=THREE.MathUtils.clamp((detailScrollProgress-.927)/.027,0,1);return Math.pow(Math.sin(Math.PI*t),2);}
+function lightingScrollFlash(){const t=THREE.MathUtils.clamp((detailScrollProgress-.927)/.027,0,1);return THREE.MathUtils.smootherstep(t,0,.35)*(1-THREE.MathUtils.smootherstep(t,.65,1));}
 function componentScreenPoint(x,y,z,lights=false){
  componentPoint.set(x,y,z);(lights?frontLights:rovDimensionModel).localToWorld(componentPoint);componentPoint.project(camera);
  return {x:(componentPoint.x+1)*host.clientWidth*.5,y:(1-componentPoint.y)*host.clientHeight*.5};
@@ -360,9 +360,9 @@ function updateComponentCallout(){
   const shapes=[];
   const indicatedSensor=[[-.48,.11,-.22],[-.48,.11,-.15],[-.48,.035,-.15],[-.48,-.035,-.19],[-.48,-.025,-.235],[-.48,.04,-.22]];
   shapes.push('<path stroke-width="2.6" d="M'+indicatedSensor.map(v=>{const p=componentScreenPoint(...v);return p.x+','+p.y;}).join(' L')+' Z"/>');
-  const stack=[[-.45,.44,-.035],[-.45,.44,.035],[-.45,.36,.035],[-.45,.345,.048],[-.45,.29,.048],[-.45,.275,.035],[-.45,.20,.035],[-.45,.20,-.035]];
+  const stack=[[-.45,.49,-.035],[-.45,.49,.035],[-.45,.36,.035],[-.45,.345,.048],[-.45,.29,.048],[-.45,.275,.035],[-.45,.20,.035],[-.45,.20,-.035]];
   shapes.push('<path d="M'+stack.map(v=>{const p=componentScreenPoint(...v);return p.x+','+p.y;}).join(' L')+' Z"/>');
-  for(const [y,z,r] of [[.19,-.14,.029],[.19,.14,.029],[-.20,-.035,.023],[-.20,.035,.023]]){
+  for(const [y,z,r] of [[.235,-.14,.029],[.235,.14,.029],[-.15,-.035,.023],[-.15,.035,.023]]){
    const points=[];for(let j=0;j<=32;j++){const a=j/32*Math.PI*2,p=componentScreenPoint(-.45,y+Math.cos(a)*r,z+Math.sin(a)*r);points.push(p.x+','+p.y);}shapes.push('<path d="M'+points.join(' L')+'"/>');
   }
   outlines.innerHTML=shapes.join('');outlines.style.opacity=String(draw);
@@ -789,6 +789,15 @@ function updateWaterColor(){const descentColor=progress<.24?progress/.24*.32:pro
 let descentHintDismissed=false;
 const canyonScrollStart=1.295,canyonScrollEnd=1.405;
 let storyScrollProgress=0,detailScrollProgress=0;
+// Más recorrido para leer la iluminación, ver el destello y después los sensores.
+// La secuencia sigue siendo reversible y depende solamente del scroll.
+function detailProgressWithReadingPauses(value){
+ if(value<=.86)return value;
+ if(value<=1.05)return .86+(value-.86)*(.11/.19);
+ if(value<=1.215)return .97+(value-1.05)*(.085/.165);
+ return value-.16;
+}
+
 function storyProgressWithDetails(value){return value<.86?value:value<=1.30?.86:value-.44;}
 function canyonScrollClock(){
  return THREE.MathUtils.clamp((storyScrollProgress-canyonScrollStart)/(canyonScrollEnd-canyonScrollStart),0,1)*(canyonRevealDelay+canyonSequenceDuration);
@@ -812,9 +821,9 @@ function scrollPosition(event){
  if(-r.top>2)descentHintDismissed=true;
  const travel=Math.max(1,r.height-innerHeight);
  const scrollFraction=THREE.MathUtils.clamp(-r.top/travel,0,1),descentFraction=Math.min(scrollFraction/.60,1);
- let requestedProgress=scrollFraction<=.60?(descentFraction<.45?descentFraction/.45*.24:.24+(descentFraction-.45)/.55*.76):1+(scrollFraction-.60)/.40*1.12;
- detailScrollProgress=requestedProgress;
- storyScrollProgress=storyProgressWithDetails(requestedProgress);
+ let requestedProgress=scrollFraction<=.60?(descentFraction<.45?descentFraction/.45*.24:.24+(descentFraction-.45)/.55*.76):1+(scrollFraction-.60)/.40*1.28;
+ detailScrollProgress=detailProgressWithReadingPauses(requestedProgress);
+ storyScrollProgress=storyProgressWithDetails(detailScrollProgress);
  progress=sceneProgressFromScroll(storyScrollProgress);
  updateWaterColor();updatePosition();
 }
@@ -877,17 +886,34 @@ function prepareCanyonTraces(){
 // Remove tiny screen-space loops where a draped annotation folds back
 // over itself in an oblique view. Geographic control points remain unchanged.
 const qgisDepthProfile=[[0.0,0],[0.003177,0],[0.006354,0],[0.009531,0],[0.012709,0],[0.015885,0.006559],[0.019062,0.021058],[0.022239,0.030525],[0.025416,0.042205],[0.028593,0.051872],[0.03177,0.057511],[0.034948,0.060934],[0.038125,0.062344],[0.041302,0.056302],[0.044479,0.059323],[0.047655,0.062546],[0.050832,0.061136],[0.054009,0.065969],[0.057187,0.065969],[0.060364,0.063351],[0.063541,0.06758],[0.066718,0.07181],[0.069895,0.075636],[0.073072,0.078053],[0.076248,0.079664],[0.079426,0.079865],[0.082603,0.07906],[0.08578,0.07765],[0.088957,0.078456],[0.092134,0.082484],[0.095311,0.085303],[0.098488,0.088325],[0.101665,0.092151],[0.104842,0.095574],[0.108019,0.098595],[0.111196,0.101817],[0.114373,0.104436],[0.11755,0.106651],[0.120727,0.108061],[0.123904,0.108463],[0.127082,0.109672],[0.130259,0.11088],[0.133436,0.1137],[0.136612,0.117325],[0.139789,0.119943],[0.142966,0.121755],[0.146143,0.124576],[0.149321,0.126992],[0.152498,0.130415],[0.155675,0.134645],[0.158852,0.136256],[0.162029,0.137061],[0.165205,0.137464],[0.168382,0.137464],[0.17156,0.141492],[0.174737,0.141492],[0.177914,0.146728],[0.181091,0.146326],[0.184268,0.148742],[0.187445,0.151965],[0.190622,0.157804],[0.193799,0.160222],[0.196976,0.165257],[0.200153,0.167472],[0.20333,0.168882],[0.206507,0.171298],[0.209684,0.174521],[0.212861,0.177944],[0.216039,0.181771],[0.219216,0.187813],[0.222393,0.189827],[0.225569,0.195667],[0.228746,0.204326],[0.231923,0.207348],[0.2351,0.208153],[0.238278,0.21923],[0.241455,0.22648],[0.244632,0.228091],[0.247809,0.228494],[0.250986,0.229903],[0.254162,0.249641],[0.257339,0.259106],[0.260517,0.264745],[0.263694,0.256488],[0.266871,0.246821],[0.270048,0.244404],[0.273225,0.24662],[0.276402,0.249841],[0.279579,0.255682],[0.282756,0.26253],[0.285933,0.258703],[0.28911,0.243599],[0.292287,0.233931],[0.295464,0.226883],[0.298641,0.235543],[0.301818,0.241988],[0.304995,0.246821],[0.308173,0.259308],[0.31135,0.232924],[0.314526,0.232321],[0.317703,0.223257],[0.32088,0.219834],[0.324057,0.224869],[0.327234,0.23071],[0.330412,0.233328],[0.333589,0.235744],[0.336766,0.237356],[0.339943,0.23957],[0.343119,0.241786],[0.346296,0.243599],[0.349473,0.243397],[0.352651,0.250648],[0.355828,0.250848],[0.359005,0.254474],[0.362182,0.28146],[0.365359,0.32174],[0.368536,0.345906],[0.371712,0.319322],[0.37489,0.292336],[0.378067,0.29012],[0.381244,0.292336],[0.384421,0.276627],[0.387598,0.265147],[0.390775,0.234536],[0.393952,0.225876],[0.397129,0.225473],[0.400306,0.223862],[0.403483,0.224466],[0.40666,0.223862],[0.409837,0.233529],[0.413014,0.239168],[0.416191,0.243599],[0.419369,0.244807],[0.422546,0.244404],[0.425723,0.247023],[0.4289,0.253467],[0.432077,0.267565],[0.435253,0.277232],[0.43843,0.290524],[0.441608,0.306837],[0.444785,0.321336],[0.447962,0.335233],[0.451139,0.353963],[0.454316,0.374102],[0.457493,0.386185],[0.460669,0.404714],[0.463847,0.412971],[0.467024,0.416596],[0.470201,0.422033],[0.473378,0.427068],[0.476555,0.357386],[0.479732,0.326573],[0.482909,0.312676],[0.486086,0.301802],[0.489263,0.295558],[0.49244,0.291128],[0.495617,0.287099],[0.498794,0.295759],[0.501971,0.289315],[0.505148,0.288308],[0.508325,0.287906],[0.511503,0.287301],[0.51468,0.286697],[0.517857,0.287503],[0.521034,0.289113],[0.52421,0.286092],[0.527387,0.285085],[0.530564,0.315899],[0.533742,0.28126],[0.536919,0.281864],[0.540096,0.282266],[0.543273,0.28428],[0.54645,0.28126],[0.549626,0.277232],[0.552803,0.281864],[0.555981,0.285085],[0.559158,0.324761],[0.562335,0.313483],[0.565512,0.297572],[0.568689,0.301398],[0.571866,0.303816],[0.575043,0.303614],[0.57822,0.307239],[0.581397,0.309051],[0.584574,0.308448],[0.587751,0.312476],[0.590928,0.318718],[0.594105,0.322545],[0.597282,0.323149],[0.600459,0.324358],[0.603637,0.324358],[0.606814,0.320129],[0.609991,0.318517],[0.613167,0.328386],[0.616344,0.335233],[0.619521,0.329594],[0.622699,0.334628],[0.625876,0.341074],[0.629053,0.345504],[0.63223,0.344497],[0.635407,0.351345],[0.638584,0.351948],[0.64176,0.355171],[0.644938,0.362421],[0.648115,0.365844],[0.651292,0.3739],[0.654469,0.381554],[0.657646,0.389609],[0.660823,0.401693],[0.664,0.397665],[0.667177,0.399477],[0.670354,0.413575],[0.673531,0.413978],[0.676708,0.419415],[0.679885,0.419617],[0.683062,0.41418],[0.686239,0.411159],[0.689416,0.408943],[0.692594,0.406929],[0.695771,0.405116],[0.698948,0.403707],[0.702124,0.402902],[0.705301,0.403506],[0.708478,0.405116],[0.711655,0.40713],[0.714833,0.410152],[0.71801,0.414582],[0.721187,0.420019],[0.724364,0.426061],[0.727541,0.432707],[0.730717,0.440562],[0.733894,0.447006],[0.737072,0.450631],[0.740249,0.454458],[0.743426,0.4605],[0.746603,0.467348],[0.74978,0.475201],[0.752957,0.482654],[0.756134,0.489702],[0.759311,0.495744],[0.762488,0.501181],[0.765665,0.506216],[0.768842,0.513466],[0.772019,0.5183],[0.775196,0.522328],[0.778373,0.525147],[0.78155,0.527765],[0.784728,0.529981],[0.787905,0.532397],[0.791081,0.534815],[0.794258,0.537634],[0.797435,0.541661],[0.800612,0.545891],[0.803789,0.551933],[0.806967,0.556363],[0.810144,0.560391],[0.813321,0.565225],[0.816498,0.570461],[0.819674,0.575496],[0.822851,0.58053],[0.826029,0.586371],[0.829206,0.592614],[0.832383,0.596843],[0.83556,0.599059],[0.838737,0.604094],[0.841914,0.608323],[0.845091,0.611948],[0.848268,0.614969],[0.851445,0.616781],[0.854622,0.6194],[0.857799,0.623427],[0.860976,0.629671],[0.864153,0.637524],[0.86733,0.644977],[0.870507,0.655449],[0.873685,0.659276],[0.876862,0.671561],[0.880038,0.678609],[0.883215,0.685658],[0.886392,0.691297],[0.889569,0.694519],[0.892746,0.688074],[0.895924,0.682436],[0.899101,0.676797],[0.902278,0.670956],[0.905455,0.669345],[0.908631,0.671359],[0.911808,0.676393],[0.914985,0.682839],[0.918163,0.691096],[0.92134,0.699957],[0.924517,0.71063],[0.927694,0.721708],[0.930871,0.732986],[0.934047,0.742653],[0.937224,0.747888],[0.940402,0.754736],[0.943579,0.759771],[0.946756,0.764201],[0.949933,0.768028],[0.95311,0.771451],[0.956287,0.773869],[0.959464,0.774876],[0.962641,0.775278],[0.965819,0.776084],[0.968995,0.777494],[0.972172,0.779508],[0.975349,0.781925],[0.978526,0.78555],[0.981703,0.790383],[0.98488,0.797431],[0.988058,0.808509],[0.991235,0.820592],[0.994412,0.833079],[0.997588,0.844155]];
-let depthProfilePanel;
+let depthProfilePanel,depthProfileLayoutWidth=0,depthProfilePlotSpan=291;
+const depthProfileX=fraction=>38+fraction*depthProfilePlotSpan;
+function layoutDepthProfile(){
+ const svg=depthProfilePanel.querySelector('svg'),desktop=host.clientWidth>500;
+ // Se ensancha el eje horizontal conservando la altura y el cuerpo de letra.
+ const scale=366/340,width=desktop?Math.max(340,svg.getBoundingClientRect().width/scale):340;
+ if(Math.abs(width-depthProfileLayoutWidth)<.1)return;
+ depthProfileLayoutWidth=width;depthProfilePlotSpan=width-49;
+ svg.setAttribute('viewBox',`0 0 ${width} 128`);svg.style.height=desktop?(128*scale)+'px':'';
+ const right=width-11,middle=depthProfileX(132/291),far=depthProfileX(265/291);
+ svg.querySelector('g path').setAttribute('d',`M38 18H${right} M38 55H${right} M38 92H${right} M38 105H${right} M38 12V105 M${middle} 12V105 M${far} 12V105`);
+ const ticks=svg.querySelectorAll('g')[1].querySelectorAll('text');
+ ticks[4].setAttribute('x',middle-13);ticks[5].setAttribute('x',far-17);
+ $('profile-context').setAttribute('d',qgisDepthProfile.map((p,i)=>(i?'L':'M')+depthProfileX(p[0]).toFixed(2)+','+(12+p[1]*93).toFixed(2)).join(''));
+ $('profile-key-depths').querySelectorAll('g').forEach(group=>{
+  const x=depthProfileX(Number(group.dataset.reveal));group.querySelector('circle').setAttribute('cx',x);group.querySelector('text').setAttribute('x',x+Number(group.dataset.labelDx));
+ });
+}
 function prepareDepthProfile(){
  const ns='http://www.w3.org/2000/svg';
  const panel=document.createElement('div');panel.id='canyon-depth-profile';panel.setAttribute('aria-label','Corte transversal de profundidad exportado de QGIS');
  panel.innerHTML=`<div class="profile-heading"><span>Corte transversal</span><span id="profile-active-canyon"></span></div><svg viewBox="0 0 340 128" role="img" aria-label="Perfil del fondo: distancia en kilómetros y profundidad en metros"><g fill="none" stroke="#b9dbe5" stroke-opacity=".38" stroke-width=".75"><path d="M38 18H329 M38 55H329 M38 92H329 M38 105H329 M38 12V105 M170 12V105 M303 12V105"/></g><g fill="#a8c3d2" font-size="10" font-family="monospace"><text x="1" y="21">−1.000</text><text x="1" y="58">−3.000</text><text x="1" y="95">−5.000</text><text x="38" y="120">0</text><text x="157" y="120">100</text><text x="286" y="120">200 km</text></g><path id="profile-context" fill="none" stroke="#c8dbe1" stroke-opacity=".16" stroke-width="1.1"/><path id="profile-reveal" fill="none" stroke="#edbd3c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle id="profile-tip" r="2.5" fill="#fff0ad"/><g id="profile-key-depths" fill="#e4edf3" font-family="monospace" font-size="13" font-weight="600" style="paint-order:stroke;stroke:#10395a;stroke-width:1.2px;stroke-linejoin:round"></g></svg>`;
  $('view').appendChild(panel);depthProfilePanel=panel;
- const full=qgisDepthProfile.map((p,i)=>(i?'L':'M')+(38+p[0]*291).toFixed(2)+','+(12+p[1]*93).toFixed(2)).join('');
+ const full=qgisDepthProfile.map((p,i)=>(i?'L':'M')+depthProfileX(p[0]).toFixed(2)+','+(12+p[1]*93).toFixed(2)).join('');
  $('profile-context').setAttribute('d',full);
- const keyDepths=[{x:.368536,y:.345906,label:'2.450 m',dx:-3,dy:18,anchor:'end'},{x:.473378,y:.427068,label:'2.850 m',dx:3,dy:18,anchor:'start'},{x:.889569,y:.694519,label:'4.200 m',dx:8,dy:18,anchor:'end'}];
+ const keyDepths=[{x:.368536,y:.345906,label:'2450 m',dx:-3,dy:18,anchor:'end'},{x:.473378,y:.427068,label:'2850 m',dx:3,dy:18,anchor:'start'},{x:.889569,y:.694519,label:'4200 m',dx:8,dy:18,anchor:'end'}];
  keyDepths.forEach((key,i)=>{
-  const group=document.createElementNS(ns,'g');group.dataset.reveal=key.x;
+  const group=document.createElementNS(ns,'g');group.dataset.reveal=key.x;group.dataset.labelDx=key.dx;
   const x=38+key.x*291,y=12+key.y*93;
   const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','1.7');dot.setAttribute('fill','#fff0ad');
   const text=document.createElementNS(ns,'text');text.setAttribute('x',x+key.dx);text.setAttribute('y',y+key.dy);text.setAttribute('text-anchor',key.anchor);text.textContent=key.label;
@@ -896,6 +922,7 @@ function prepareDepthProfile(){
 }
 function updateDepthProfile(elapsed,alpha){
  if(!depthProfilePanel)prepareDepthProfile();
+ layoutDepthProfile();
  const brown=elapsed>=canyonTraceStart[1];
  const fraction=calmMotion?1:(brown?THREE.MathUtils.lerp(.57,1,THREE.MathUtils.clamp((elapsed-canyonTraceStart[1])/3800,0,1)):THREE.MathUtils.lerp(0,.57,THREE.MathUtils.clamp(elapsed/3400,0,1)));
  const panelFade=1-THREE.MathUtils.smootherstep(progress,1.006,1.04);
@@ -905,11 +932,11 @@ function updateDepthProfile(elapsed,alpha){
  const visible=qgisDepthProfile.filter(p=>p[0]<=fraction);
  const next=qgisDepthProfile.find(p=>p[0]>fraction);
  if(visible.length&&next){const last=visible[visible.length-1],t=(fraction-last[0])/(next[0]-last[0]);visible.push([fraction,THREE.MathUtils.lerp(last[1],next[1],t)]);}
- const d=visible.map((p,i)=>(i?'L':'M')+(38+p[0]*291).toFixed(2)+','+(12+p[1]*93).toFixed(2)).join('');
+ const d=visible.map((p,i)=>(i?'L':'M')+depthProfileX(p[0]).toFixed(2)+','+(12+p[1]*93).toFixed(2)).join('');
  $('profile-reveal').setAttribute('d',d);
  $('profile-key-depths').querySelectorAll('g').forEach(g=>g.style.opacity=THREE.MathUtils.smoothstep(fraction,Number(g.dataset.reveal),Number(g.dataset.reveal)+.018));
  const tip=visible[visible.length-1];$('profile-tip').style.opacity=tip?'1':'0';
- if(tip){$('profile-tip').setAttribute('cx',38+tip[0]*291);$('profile-tip').setAttribute('cy',12+tip[1]*93);}
+ if(tip){$('profile-tip').setAttribute('cx',depthProfileX(tip[0]));$('profile-tip').setAttribute('cy',12+tip[1]*93);}
 }
 function canyonTraceYaw(trace,fraction,origin,anchor){
  const angle=p=>Math.atan2(p.z-origin.z,-(p.x-origin.x));
