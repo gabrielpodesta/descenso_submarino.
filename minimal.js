@@ -255,12 +255,12 @@ function updateUmbilicalCallout(){
  const connector=$('umbilical-connector');connector.setAttribute('x',x-width*.5);connector.setAttribute('y',top);connector.setAttribute('width',width);connector.setAttribute('height',height);
  const reveal=THREE.MathUtils.smootherstep(q,1.067,1.082),clip=$('umbilical-reveal-rect');
  clip.setAttribute('x',x-width*.5-2);clip.setAttribute('width',width+4);clip.setAttribute('y',y-height*reveal);clip.setAttribute('height',height*reveal+1);
- connector.style.opacity=String(THREE.MathUtils.smoothstep(height,1.2,7));
+ connector.style.opacity=String(.55*THREE.MathUtils.smoothstep(height,1.2,7));
  const tipY=top+height*1.7/103;
  // El extremo del cable tridimensional coincide con la punta del conector en pantalla.
  umbilicalTipWorld.set(x/w*2-1,1-tipY/h*2,umbilicalAnchor.z).unproject(camera);
  const cablePoints=cable.geometry.attributes.position;cablePoints.setXYZ(cablePoints.count-1,umbilicalTipWorld.x,umbilicalTipWorld.y,umbilicalTipWorld.z);cablePoints.needsUpdate=true;
- const cableColor=`rgb(${Math.round(184*zoom)},${Math.round(107+111*zoom)},${Math.round(237-12*zoom)})`;
+ const cableColor=`rgb(${Math.round(65+119*zoom)},${Math.round(127+91*zoom)},${Math.round(170+55*zoom)})`;
  for(const id of ['umbilical-stop-base','umbilical-stop-middle','umbilical-stop-top'])$(id).setAttribute('stop-color',cableColor);
  $('umbilical-stop-middle').setAttribute('offset',String(THREE.MathUtils.lerp(.55,.88,zoom)));
  const gradient=$('umbilical-fade');gradient.setAttribute('gradientUnits','userSpaceOnUse');gradient.setAttribute('x1',x);gradient.setAttribute('x2',x);gradient.setAttribute('y1',tipY);gradient.setAttribute('y2',extensionTop);
@@ -277,13 +277,13 @@ function updateUmbilicalCallout(){
  }
  if(projected.length<2)projected.push({x,y:extensionTop});
  const pathPoints=projected.map((point,i)=>({x:THREE.MathUtils.lerp(x,point.x,curvature),y:THREE.MathUtils.lerp(THREE.MathUtils.lerp(tipY,extensionTop,i/(projected.length-1)),point.y,curvature)}));
- extension.setAttribute('stroke-width',String(THREE.MathUtils.lerp(2.5,1,zoom)));
+ extension.setAttribute('stroke-width',String(THREE.MathUtils.lerp(1.5,1,zoom)));
  extension.setAttribute('d','M'+pathPoints.map(point=>point.x+','+point.y).join(' L'));
  extension.setAttribute('stroke-dashoffset',String(1-draw));
  // Una sola línea visible: el relevo ocurre cuando su forma ya es idéntica.
  extension.style.opacity=draw>0&&progress<.69?'1':'0';
- $('umbilical-stop-base').setAttribute('stop-opacity',String(THREE.MathUtils.lerp(1,.75,curvature)));
- $('umbilical-stop-middle').setAttribute('stop-opacity',String(THREE.MathUtils.lerp(.8,.75,curvature)));
+ $('umbilical-stop-base').setAttribute('stop-opacity',String(THREE.MathUtils.lerp(.65,.75,curvature)));
+ $('umbilical-stop-middle').setAttribute('stop-opacity',String(THREE.MathUtils.lerp(.45,.75,curvature)));
  $('umbilical-stop-top').setAttribute('stop-opacity',String(.75*curvature));
  const text=$('umbilical-copy'),count=calmMotion?umbilicalCopy.length:Math.floor(THREE.MathUtils.clamp((q-1.110)/.027,0,1)*(umbilicalCopy.length+1));
  if(text.dataset.count!==String(count)){
