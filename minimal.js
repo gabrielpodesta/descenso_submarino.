@@ -1099,14 +1099,16 @@ function updateStoryLabels(){
   const lines=canyonNames[i],nameElapsed=canyonTypingElapsed-canyonNameStart[i],typed=calmMotion?lines.join('').length:Math.max(0,Math.floor(nameElapsed/canyonCharacterMs));
   let remaining=typed;
   text.querySelectorAll('tspan').forEach((span,j)=>{span.textContent=lines[j].slice(0,Math.max(0,remaining));remaining-=lines[j].length;});
-  text.setAttribute('transform',`translate(${labelX},${labelY})`);
-  // Dos flechas finas unen los nombres con sus trazados durante el alejamiento.
+  // Los textos se centran sobre dos flechas estrictamente horizontales.
   const trace=canyonTraceGraphics[i][0],anchor=trace.points[Math.round((trace.points.length-1)*(i===0?.42:.40))].clone().project(camera);
   const targetX=(anchor.x+1)*w/2,targetY=(1-anchor.y)*h/2;
   const labelBounds=text.getBBox(),rightward=targetX>labelX+labelBounds.width*.5;
-  const startX=labelX+(rightward?labelBounds.x+labelBounds.width+12:labelBounds.x-12),startY=labelY+labelBounds.y+labelBounds.height*.5;
-  const dx=targetX-startX,dy=targetY-startY,length=Math.hypot(dx,dy),gap=6/Math.max(length,1);
-  line.setAttribute('x1',startX);line.setAttribute('y1',startY);line.setAttribute('x2',targetX-dx*gap);line.setAttribute('y2',targetY-dy*gap);
+  const alignedY=targetY-labelBounds.y-labelBounds.height*.5;
+  const textY=THREE.MathUtils.lerp(labelY,alignedY,THREE.MathUtils.smootherstep(progress,1.005,1.025));
+  text.setAttribute('transform',`translate(${labelX},${textY})`);
+  const startX=labelX+(rightward?labelBounds.x+labelBounds.width+12:labelBounds.x-12);
+  const dx=targetX-startX,length=Math.abs(dx);
+  line.setAttribute('x1',startX);line.setAttribute('y1',targetY);line.setAttribute('x2',targetX-Math.sign(dx)*6);line.setAttribute('y2',targetY);
   const arrowReveal=THREE.MathUtils.smootherstep(progress,1.025,1.06);
   line.setAttribute('pathLength','1');line.setAttribute('stroke-dasharray','1');line.setAttribute('stroke-dashoffset',String(1-arrowReveal));
   line.style.opacity=length>18&&anchor.z>-1&&anchor.z<1?String(.8*arrowReveal):'0';
