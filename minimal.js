@@ -301,7 +301,7 @@ function updateUmbilicalCallout(){
 let componentCallout;
 const componentPoint=new THREE.Vector3();
 const componentSteps=[
- {start:.86,end:.97,typeStart:.875,typeEnd:.908,arrowStart:.910,arrowEnd:.922,fadeStart:.957,title:'Sistema de iluminación',body:'400.000 lúmenes, equivalentes a las luces altas de 150 autos'},
+ {start:.86,end:.97,typeStart:.875,typeEnd:.908,arrowStart:.910,arrowEnd:.922,fadeStart:.957,title:'Sistema de iluminación',body:'400000 lúmenes, equivalentes a las luces altas de 150 autos'},
  {start:.97,end:1.055,typeStart:.979,typeEnd:1.003,arrowStart:1.006,arrowEnd:1.018,fadeStart:1.043,title:'Cámaras y sensores científicos',body:''},
  {start:1.055,end:1.16,typeStart:1.065,typeEnd:1.100,arrowStart:1.103,arrowEnd:1.115,fadeStart:1.146,title:'Plataforma de carga modular',body:'Permite transportar instrumentos científicos y almacenar muestras'}
 ];
@@ -324,7 +324,7 @@ function updateComponentCallout(){
  let title=index===1?'Cámaras y sensores\ncientíficos':step.title,body=step.body;
  if(index===2)body='Permite transportar instrumentos\ncientíficos y almacenar muestras';
  if(mobile){
-  if(index===0){title='Sistema de\niluminación';body='400.000 lúmenes,\nequivalentes a las\nluces altas de\n150 autos';}
+  if(index===0){title='Sistema de\niluminación';body='400000 lúmenes,\nequivalentes a las\nluces altas de\n150 autos';}
   else if(index===1)title='Cámaras y sensores\ncientíficos';
   else body='Permite transportar instrumentos\ncientíficos y almacenar muestras';
  }
@@ -552,7 +552,7 @@ function depthAt(t){
  const i=Math.min(routeDepths.length-2,Math.floor(f));
  return THREE.MathUtils.lerp(routeDepths[i],routeDepths[i+1],f-i)-50;
 }
-const depthNumberFormat=new Intl.NumberFormat('es-AR');
+const depthNumberFormat=new Intl.NumberFormat('es-AR',{useGrouping:false,maximumFractionDigits:0});
 let shownDepthMeters=0,lastDepthInteger=-1;
 function updateDepthCounter(dt){
  const target=Math.min(4500,Math.max(0,depthAt(progress)));
@@ -907,7 +907,7 @@ function layoutDepthProfile(){
 function prepareDepthProfile(){
  const ns='http://www.w3.org/2000/svg';
  const panel=document.createElement('div');panel.id='canyon-depth-profile';panel.setAttribute('aria-label','Corte transversal de profundidad exportado de QGIS');
- panel.innerHTML=`<div class="profile-heading"><span>Corte transversal</span><span id="profile-active-canyon"></span></div><svg viewBox="0 0 340 128" role="img" aria-label="Perfil del fondo: distancia en kilómetros y profundidad en metros"><g fill="none" stroke="#b9dbe5" stroke-opacity=".38" stroke-width=".75"><path d="M38 18H329 M38 55H329 M38 92H329 M38 105H329 M38 12V105 M170 12V105 M303 12V105"/></g><g fill="#a8c3d2" font-size="10" font-family="monospace"><text x="1" y="21">−1.000</text><text x="1" y="58">−3.000</text><text x="1" y="95">−5.000</text><text x="38" y="120">0</text><text x="157" y="120">100</text><text x="286" y="120">200 km</text></g><path id="profile-context" fill="none" stroke="#c8dbe1" stroke-opacity=".16" stroke-width="1.1"/><path id="profile-reveal" fill="none" stroke="#edbd3c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle id="profile-tip" r="2.5" fill="#fff0ad"/><g id="profile-key-depths" fill="#e4edf3" font-family="monospace" font-size="13" font-weight="600" style="paint-order:stroke;stroke:#10395a;stroke-width:1.2px;stroke-linejoin:round"></g></svg>`;
+ panel.innerHTML=`<div class="profile-heading"><span>Corte transversal</span><span id="profile-active-canyon"></span></div><svg viewBox="0 0 340 128" role="img" aria-label="Perfil del fondo: distancia en kilómetros y profundidad en metros"><g fill="none" stroke="#b9dbe5" stroke-opacity=".38" stroke-width=".75"><path d="M38 18H329 M38 55H329 M38 92H329 M38 105H329 M38 12V105 M170 12V105 M303 12V105"/></g><g fill="#a8c3d2" font-size="10" font-family="monospace"><text x="1" y="21">−1000</text><text x="1" y="58">−3000</text><text x="1" y="95">−5000</text><text x="38" y="120">0</text><text x="157" y="120">100</text><text x="286" y="120">200 km</text></g><path id="profile-context" fill="none" stroke="#c8dbe1" stroke-opacity=".16" stroke-width="1.1"/><path id="profile-reveal" fill="none" stroke="#edbd3c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle id="profile-tip" r="2.5" fill="#fff0ad"/><g id="profile-key-depths" fill="#e4edf3" font-family="monospace" font-size="13" font-weight="600" style="paint-order:stroke;stroke:#10395a;stroke-width:1.2px;stroke-linejoin:round"></g></svg>`;
  $('view').appendChild(panel);depthProfilePanel=panel;
  const full=qgisDepthProfile.map((p,i)=>(i?'L':'M')+depthProfileX(p[0]).toFixed(2)+','+(12+p[1]*93).toFixed(2)).join('');
  $('profile-context').setAttribute('d',full);
@@ -1047,7 +1047,7 @@ function drawCanyonTraces(elapsed,w,h){
   if(tip){trace.head.setAttribute('cx',tip[0]);trace.head.setAttribute('cy',tip[1]);}
  }));
 }
-const terrainCopy="TALUD CONTINENTAL\na 560 km de Chubut\nProfundidad: 3.400–4.300 m";
+const terrainCopy="TALUD CONTINENTAL\na 560 km de Chubut\nProfundidad: 3400–4300 m";
 const rovInspectionCopy='ROV SuBastian\nVehículo operado en forma remota\nPeso: 3500 kg\nProfundidad máxima: 4500 m';
 const introCopy='14 de febrero de 2027\n3.00 AM\na 600 km de la\ncosta de Chubut,\nel buque R/V Falkor (too)\ninicia una nueva\naventura';
 // Las leyendas acompañan a los modelos y desaparecen con el descenso.
