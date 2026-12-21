@@ -928,7 +928,7 @@ function updateDepthProfile(elapsed,alpha){
  const panelFade=1-THREE.MathUtils.smootherstep(progress,1.006,1.04);
  const chapterFade=1-THREE.MathUtils.smoothstep(progress,1.13,1.17);
  depthProfilePanel.style.opacity=THREE.MathUtils.smoothstep(progress,.965,.985)*panelFade*chapterFade;
- $('profile-active-canyon').textContent=brown?'Almirante Brown':'Ameghino';
+ $('profile-active-canyon').textContent=brown?'Cañón Almirante Brown':'Cañón Florentino Ameghino';
  const visible=qgisDepthProfile.filter(p=>p[0]<=fraction);
  const next=qgisDepthProfile.find(p=>p[0]>fraction);
  if(visible.length&&next){const last=visible[visible.length-1],t=(fraction-last[0])/(next[0]-last[0]);visible.push([fraction,THREE.MathUtils.lerp(last[1],next[1],t)]);}
