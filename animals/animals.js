@@ -31,7 +31,7 @@ let current=-1,progress=0,visible=false,dirty=true,THREE,loader,renderer,scene,c
 let gestureController,pepinoFill;
 const mobileLayout=matchMedia('(max-width:600px)');
 const maxZoom=()=>mobileLayout.matches?1.6:2.8;
-const presentationScale=()=>mobileLayout.matches?1.08:1.22;
+const presentationScale=()=>mobileLayout.matches?1.24:1.22;
 let pose={x:0,y:0,zoom:1};
 const models=new Map(),pending=new Map();
 
@@ -56,14 +56,14 @@ function select(index){
  $('.animals-meta').innerHTML=facts.join('');
  updateInteraction();
  $('.animals-prev').disabled=index===0;$('.animals-next').disabled=index===animals.length-1;
- photo.src=`assets/animals/images/${a.image}`;photo.alt=a.name;photo.hidden=false;
+ photo.src=`assets/animals/images/${a.image}`;photo.alt=a.name;photo.hidden=index===2&&!!a.model;
  if(activeObject){scene.remove(activeObject);activeObject=null;}
  if(renderer)renderer.domElement.hidden=true;
- status.textContent='';
+ status.textContent=index===2&&a.model?'Cargando modelo 3D…':'';
  if(a.model){ensureScene().then(()=>loadModel(index)).catch(failed);}
  if(visible)preloadNext();
 }
-function failed(error){console.error('Visor de animales:',error);status.textContent='Se muestra la imagen de referencia';}
+function failed(error){console.error('Visor de animales:',error);if(current===2){photo.hidden=true;status.textContent='No se pudo cargar el modelo 3D';}else{status.textContent='Se muestra la imagen de referencia';}}
 function ensureScene(){
  if(initPromise)return initPromise;
  initPromise=(async()=>{
