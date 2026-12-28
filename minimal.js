@@ -68,7 +68,7 @@ function prepareRovLengthLabel(){
 }
 function updateRovLengthLabel(){
  if(!ready||!rovDimensionModel)return;
- if(progress<.335||progress>.435){if(rovLengthLabel)rovLengthLabel.style.opacity='0';return;}
+ if(progress<.275||progress>.435){if(rovLengthLabel)rovLengthLabel.style.opacity='0';return;}
  if(!rovLengthLabel)prepareRovLengthLabel();
  const w=host.clientWidth,h=host.clientHeight;
  rovLengthLabel.setAttribute('viewBox',`0 0 ${w} ${h}`);
@@ -80,13 +80,13 @@ function updateRovLengthLabel(){
  const right=Math.max((lengthFront.x+1)*w*.5,(lengthRear.x+1)*w*.5);
  const mid=(left+right)*.5;
  const y=Math.min(h-28,Math.max((1-lengthFront.y)*h*.5,(1-lengthRear.y)*h*.5)+48);
- const appearance=THREE.MathUtils.smootherstep(progress,.345,.355);
+ const appearance=THREE.MathUtils.smootherstep(progress,.28,.29);
  const departure=1-THREE.MathUtils.smootherstep(progress,.415,.43);
- const draw=THREE.MathUtils.smootherstep(progress,.365,.4);
+ const draw=THREE.MathUtils.smootherstep(progress,.30,.325);
  const number=$('rov-length-number'),font=w<=500?14:16;
  number.setAttribute('text-anchor','start');number.setAttribute('x',mid-5*font*.6/2);number.setAttribute('y',y-20);
  number.setAttribute('font-size',font);number.style.opacity=String(appearance);
- typeRovMeasure(number,'2,7 m',.345,.36);
+ typeRovMeasure(number,'2,7 m',.28,.30);
  for(const [id,end] of [['rov-length-left',left],['rov-length-right',right]]){
   const line=$(id);line.setAttribute('x1',mid);line.setAttribute('x2',THREE.MathUtils.lerp(mid,end,draw));
   line.setAttribute('y1',y);line.setAttribute('y2',y);line.style.opacity=draw>0?'1':'0';
@@ -1117,9 +1117,9 @@ function updateStoryLabels(){
  const timedFade=1-THREE.MathUtils.smoothstep(elapsed,1.5,3);
  label.style.opacity=labelAlpha*.65*timedFade*(1-openingReadingAmount(progress));
  const inspection=$('rov-inspection-caption');
- const inspectionCount=calmMotion?rovInspectionCopy.length:Math.floor(THREE.MathUtils.clamp((storyScrollProgress-.365)/.07,0,1)*(rovInspectionCopy.length+1));
+ const inspectionCount=calmMotion?rovInspectionCopy.length:Math.floor(THREE.MathUtils.clamp((storyScrollProgress-.275)/.025,0,1)*(rovInspectionCopy.length+1));
  inspection.textContent=rovInspectionCopy.slice(0,inspectionCount);
- inspection.style.opacity=String(THREE.MathUtils.smoothstep(storyScrollProgress,.355,.365)*(1-THREE.MathUtils.smoothstep(storyScrollProgress,.475,.49)));
+ inspection.style.opacity=String(THREE.MathUtils.smoothstep(storyScrollProgress,.27,.28)*(1-THREE.MathUtils.smoothstep(storyScrollProgress,.475,.49)));
  const caption=$('terrain-caption');
  const terrainAlpha=THREE.MathUtils.smoothstep(progress,.67,.72)*(1-THREE.MathUtils.smoothstep(progress,.79,.845));
  if(progress<.63){terrainTypingStarted=0;terrainTypedCount=-1;}
