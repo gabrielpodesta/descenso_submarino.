@@ -1,0 +1,148 @@
+/* Fuentes disponibles en la Mac del proyecto para esta prueba local. */
+@font-face{font-family:"CONICET Prumo";src:url("../assets/fonts/Prumo-LNVF.ttf") format("truetype");font-weight:10 190;font-style:normal;font-display:swap}
+@font-face{font-family:"Roboto Mono";src:url("../assets/fonts/RobotoMono-Variable.ttf") format("truetype");font-weight:100 700;font-style:normal;font-display:swap}
+#animals{--animal-ink:#d5e5ef;--animal-muted:#9bb5c6;--animal-accent:#ffcf61;position:relative;background:#01040a;color:var(--animal-ink);font:15px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;isolation:isolate}
+#animals *{box-sizing:border-box}
+#animals .animals-intro{max-width:800px;margin:auto;padding:100px 40px 90px;min-height:65svh;display:flex;flex-direction:column;justify-content:center}
+#animals .animals-eyebrow{font-size:11px;letter-spacing:.13em;color:var(--animal-accent);margin:0 0 22px;text-transform:uppercase}
+#animals h2{font:700 clamp(27px,5vw,42px)/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;max-width:650px;margin:0 0 28px;text-wrap:balance}
+#animals .animals-intro-copy{max-width:620px;margin:0;font-size:16px;line-height:1.8}
+#animals .animals-intro-hint{color:var(--animal-muted);font-size:12px;margin:30px 0 0}
+#animals .animals-journey{height:1100svh;position:relative;max-width:800px;margin:auto}
+#animals .animals-sticky{height:100svh;min-height:540px;position:sticky;top:0;display:grid;grid-template-columns:56% 44%;grid-template-rows:1fr auto;align-items:center;padding:25px 24px 20px;overflow:hidden;gap:0 12px}
+#animals .animals-visual{position:relative;min-width:0;width:100%;height:65svh;max-height:650px;touch-action:pan-y;cursor:grab;align-self:center}
+#animals .animals-visual:active{cursor:grabbing}
+#animals .animals-object{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform,opacity}
+#animals .animals-object canvas{width:100%;height:100%;touch-action:pan-y}
+#animals .animals-photo{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;user-select:none;pointer-events:none;transform-origin:center;filter:drop-shadow(0 12px 22px #0003)}
+#animals .animals-photo[hidden],#animals [hidden]{display:none!important}
+#animals .animals-tools{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+#animals button{font:inherit;cursor:pointer;color:inherit;background:#102b3a;border:1px solid #9bb5c644}
+#animals button:hover{border-color:var(--animal-accent)}
+#animals button:focus-visible,#animals .animals-visual:focus-visible{outline:2px solid var(--animal-accent);outline-offset:4px}
+#animals .animals-tools button{height:36px;min-width:36px;border-radius:50%;font-size:19px;line-height:1}
+#animals .animals-card{padding:0 8px 0 10px;align-self:center;max-width:100%;will-change:opacity}
+#animals .animals-count{color:var(--animal-accent);font-size:12px;letter-spacing:.12em;margin:0 0 14px}
+#animals h3{font:700 clamp(22px,3.7vw,29px)/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;margin:0 0 8px;text-wrap:balance}
+#animals .animals-latin{display:block;font-size:14px;color:var(--animal-muted);margin-bottom:18px;overflow-wrap:anywhere}
+#animals .animals-description{font-size:14px;line-height:1.65;margin:0 0 18px}
+#animals .animals-meta{font-size:11px;line-height:1.6;margin:0;color:var(--animal-muted)}
+#animals .animals-meta p{margin:8px 0}
+#animals .animals-meta strong{color:var(--animal-ink);font-weight:400}
+#animals .animals-instructions{font-size:10px;line-height:1.5;color:var(--animal-muted);margin:18px 0 0}
+#animals .animals-status{position:absolute;top:10px;left:10px;right:10px;text-align:center;font-size:11px;color:var(--animal-muted);pointer-events:none}
+#animals .animals-end{max-width:800px;margin:auto;padding:25px 30px 80px;color:var(--animal-muted);text-align:center;font-size:10px}
+@media(max-width:600px){
+ #animals .animals-intro{padding:70px 24px;min-height:70svh}
+ #animals .animals-intro-copy{font-size:14px}
+ #animals .animals-sticky{grid-template-columns:100%;grid-template-rows:minmax(0,44fr) minmax(0,43fr) auto;min-height:0;padding:8px 18px 12px;gap:0}
+ #animals .animals-visual{height:100%;max-height:none;align-self:stretch}
+ #animals .animals-tools{bottom:4px;gap:10px}
+ #animals .animals-tools button{height:30px;min-width:30px;font-size:17px}
+ #animals .animals-card{padding:12px 5px 0;align-self:start;width:100%}
+ #animals h3{font-size:22px}
+ #animals .animals-count{font-size:10px;margin-bottom:8px}
+ #animals .animals-latin{font-size:12px;margin-bottom:9px}
+ #animals .animals-description{font-size:12px;line-height:1.55;margin-bottom:9px}
+ #animals .animals-meta{font-size:10px;line-height:1.4}
+ #animals .animals-meta p{margin:4px 0}
+ #animals .animals-instructions{font-size:9px;margin-top:9px}
+}
+@media(prefers-reduced-motion:reduce){#animals .animals-object{will-change:auto}}
+
+/* Columna editorial de desktop; las reglas móviles se conservan. */
+@media(min-width:601px){
+ #animals .animals-intro{width:calc(100% - 80px);max-width:648px;padding-left:0;padding-right:0}
+ #animals .animals-intro-copy{max-width:100%}
+}
+
+/* Ensayo editorial: título de sección, separado de los rótulos del visor. */
+#animals .animals-intro{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Consolas,monospace;border-top:1px solid #9bb5c644}
+#animals .animals-eyebrow{text-align:center}
+#animals h2{font-family:"CONICET Prumo",Georgia,serif;font-size:28px;font-weight:90;line-height:1.2;text-align:center;max-width:100%;font-optical-sizing:auto;font-variation-settings:"opsz" 50}
+@media(max-width:600px){#animals h2{font-size:26px}}
+
+/* Texto de lectura de referencia; las anotaciones conservan su monoespaciada. */
+#animals .animals-intro-copy{font-family:Georgia,"Times New Roman",Times,serif;font-size:21px;font-weight:400;line-height:1.5}
+@media(max-width:600px){#animals .animals-intro-copy{font-size:18px;line-height:1.5}}
+
+/* Selector de fichas inmediatamente después del párrafo introductorio. */
+
+/* Presentación por scroll: modelo y ficha tienen espacios separados. */
+#animals .animals-sticky{grid-template-columns:minmax(0,58fr) minmax(0,42fr);grid-template-rows:minmax(0,1fr);gap:20px;padding:32px 42px}
+#animals .animals-visual{height:82svh;max-height:none;overflow:hidden;isolation:isolate;cursor:default;border-radius:4px}
+#animals .animals-visual.is-rotating{cursor:grab}
+#animals .animals-visual.is-rotating:active{cursor:grabbing}
+#animals .animals-object{overflow:hidden}
+#animals .animals-card{position:relative;z-index:2;max-height:85svh;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;padding:24px 22px;border:1px solid #d5e5ef;border-radius:24px;background:#01040a;font-family:"Roboto Mono",ui-monospace,monospace;scrollbar-color:#9bb5c666 transparent}
+#animals .animals-count{color:#d5e5ef;margin-bottom:16px;font-size:11px;letter-spacing:.05em}
+#animals h3{font:700 17px/1.3 "Roboto Mono",ui-monospace,monospace;text-transform:uppercase;margin-bottom:5px}
+#animals .animals-latin{font-size:12px;line-height:1.4;margin-bottom:20px}
+#animals .animals-description{font-size:12px;line-height:1.6;margin-bottom:20px}
+#animals .animals-meta{font-size:11px;line-height:1.55}
+#animals .animals-meta p{margin:12px 0}
+#animals .animals-instructions{font-size:9px;line-height:1.5;margin-top:18px}
+#animals .animals-tools{left:10px;bottom:22px;transform:none;flex-direction:column;gap:12px}
+#animals .animals-tools button{width:32px;height:32px;min-width:32px;background:#01040abf;border:1px solid #d5e5ef;font-size:24px}
+#animals .animals-arrow{position:absolute;z-index:4;top:48%;width:32px;height:44px;padding:0;border:0;background:transparent;font:300 42px/1 Arial,sans-serif;color:#d5e5ef}
+#animals .animals-prev{left:3px}
+#animals .animals-next{right:3px}
+#animals .animals-arrow:disabled{opacity:.18;cursor:default}
+@media(max-width:600px){
+ #animals .animals-sticky{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,42fr) minmax(0,58fr);gap:18px;padding:14px 24px 20px}
+ #animals .animals-visual{height:100%;max-height:none;overflow:hidden;align-self:stretch}
+ #animals .animals-card{padding:20px 22px;align-self:start;width:100%;max-height:100%;border-radius:24px}
+ #animals h3{font-size:15px}
+ #animals .animals-count{font-size:10px;margin-bottom:12px}
+ #animals .animals-latin{font-size:11px;margin-bottom:14px}
+ #animals .animals-description{font-size:11px;line-height:1.55;margin-bottom:14px}
+ #animals .animals-meta{font-size:10px;line-height:1.5}
+ #animals .animals-meta p{margin:9px 0}
+ #animals .animals-instructions{font-size:9px;margin-top:12px}
+ #animals .animals-tools{left:auto;right:8px;bottom:12px;gap:10px}
+ #animals .animals-tools button{width:30px;height:30px;min-width:30px;font-size:23px}
+ #animals .animals-arrow{top:19%;width:24px;height:36px;font-size:36px}
+}
+
+/* El animal ampliado puede desbordar su columna y pasar por delante de la ficha. */
+#animals .animals-visual{overflow:visible;border-radius:0;z-index:3}
+#animals .animals-object{overflow:visible}
+#animals .animals-object canvas{position:absolute;max-width:none;max-height:none}
+#animals .animals-card{z-index:2}
+#animals .animals-arrow{z-index:5}
+
+
+/* Símbolo de giro, siempre disponible junto a los controles. No activa un modo. */
+#animals .animals-rotate-symbol{width:32px;height:32px;display:grid;place-items:center;flex:none;border:1px solid #d5e5ef;border-radius:50%;background:#01040abf;color:#d5e5ef;pointer-events:none}
+#animals .animals-rotate-symbol svg{width:26px;height:26px}
+@media(max-width:600px){
+ #animals .animals-tools{display:flex}
+ #animals .animals-tools button{display:none}
+ #animals .animals-rotate-symbol{width:30px;height:30px}
+ #animals .animals-rotate-symbol svg{width:24px;height:24px}
+}
+
+#animals .animals-intro-copy + .animals-intro-copy{margin-top:1.2em}
+
+/* Cierre de lectura y video vertical: misma columna editorial y fondo. */
+#animals .animals-closing{width:calc(100% - 48px);max-width:648px;margin:0 auto;padding:64px 0 100px}
+#animals .animals-closing h2{margin-bottom:32px}
+#animals .animals-closing .animals-intro-copy + .animals-intro-copy{margin-top:1.2em}
+#animals .animals-closing-media{width:min(100%,360px);aspect-ratio:9/16;margin:44px auto 0;background:#071523;overflow:hidden}
+#animals .animals-closing-media video{display:block;width:100%;height:100%;object-fit:contain;cursor:auto;touch-action:auto}
+#animals .animals-closing-media.is-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px solid #9bb5c655;color:#9bb5c6;font:14px/1.6 "Roboto Mono",monospace}
+#animals .animals-closing-media.is-placeholder p{margin:0 0 4px;color:#d5e5ef}
+#animals .animals-closing-media.is-placeholder small{font-size:11px}
+@media(max-width:600px){#animals .animals-closing{max-width:352px;padding:42px 0 64px}}
+
+#animals .animals-closing-media iframe{display:block;width:100%;height:100%;border:0}
+#animals .animals-video-link{display:block;width:fit-content;margin:14px auto 0;color:#9bb5c6;font:12px/1.5 "Roboto Mono",monospace;text-underline-offset:3px}
+#animals .animals-video-link:hover{color:#d5e5ef}
+
+/* Marco del cierre: aire alrededor del video, separado de la lectura. */
+#animals .animals-video-frame{width:min(100%,528px);margin:88px auto 0;padding:76px 48px 84px;border:1px solid #d5e5ef;border-radius:56px}
+#animals .animals-video-frame .animals-closing-media{margin:0 auto}
+#animals .animals-video-frame .animals-video-link{margin-top:14px}
+@media(max-width:600px){
+ #animals .animals-video-frame{margin-top:60px;padding:32px 22px 38px;border-radius:36px}
+}

@@ -1,0 +1,11 @@
+/* Lectura inicial: agua detrás, ROV y burbujas delante. */
+#opening-reading{position:absolute;inset:0;z-index:1;overflow:hidden;color:#d5e5ef;pointer-events:auto}
+#opening-reading[hidden]{display:none}
+#opening-reading .opening-reading-copy{width:calc(100% - 48px);max-width:648px;margin:0 auto;will-change:transform;font:400 21px/1.5 Georgia,"Times New Roman",Times,serif;text-shadow:0 1px 5px #06142466}
+#opening-reading p{margin:0 0 1.25em}
+#opening-reading p:first-child::first-letter{float:left;font-size:76px;line-height:.82;margin:7px 10px 0 0}
+@media(max-width:600px){
+ #opening-reading .opening-reading-copy{font-size:18px;line-height:1.5}
+ #opening-reading p:first-child::first-letter{font-size:62px;margin-top:6px;margin-right:8px}
+}
+@media(prefers-reduced-motion:reduce){#opening-reading .opening-reading-copy{will-change:auto}}

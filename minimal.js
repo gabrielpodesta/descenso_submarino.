@@ -1,3 +1,4 @@
+import {openingParagraphs} from './editorial/opening.js?v=apertura-v22';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -162,8 +163,9 @@ function updateFoamCallout(){
  // Bloque editorial con cortes fijos y arco de exactamente 90 grados.
  const font=w<360?10:w<=500?11:12;
  const blockWidth=19*font*.61;
- const textLeft=Math.min(w*.63,w-18-blockWidth);
- const radius=Math.max(16,textLeft-16-x),startX=x+radius,startY=y-radius;
+ const labelGap=w>800?24:16;
+ const textLeft=w>800?Math.min(x+THREE.MathUtils.clamp(h*.105,64,104)+labelGap,w-18-blockWidth):Math.min(w*.63,w-18-blockWidth);
+ const radius=Math.max(16,textLeft-labelGap-x),startX=x+radius,startY=y-radius;
  text.style.left=textLeft+'px';text.style.top=Math.max(24,startY-font*2.5)+'px';
  text.style.width=blockWidth+'px';text.style.lineHeight='1.45';text.style.maxWidth='none';
  const path=$('foam-arrow-path'),draw=THREE.MathUtils.smootherstep(storyScrollProgress,.783,.801);
@@ -564,7 +566,7 @@ function updateDepthCounter(dt){
  if(meters!==lastDepthInteger){$('depth-value').textContent=depthNumberFormat.format(meters)+' m';lastDepthInteger=meters;}
 }
 function updatePosition(){if(!ready)return;const p=keepRovAboveTerrain(positionAt(progress),rov.scale.x);rov.position.copy(p);
-if(progress>.91){const before=positionAt(Math.max(.91,Math.min(.972,progress-.008))),after=positionAt(Math.min(.9799,progress+.008));const dx=after.x-before.x,dz=after.z-before.z;if(dx*dx+dz*dz>1e-8)routeYawTarget=Math.atan2(dx,dz)+Math.PI/2;}else{routeYawTarget=0;}const a=boatPos.clone().add(new THREE.Vector3(0,.1,0)),b=p.clone().add(new THREE.Vector3(0,rovHalfHeight*rov.scale.x,0));const points=[];for(let i=0;i<32;i++){const t=i/31,v=a.clone().lerp(b,t);v.x+=Math.sin(t*Math.PI)*Math.min(1,(a.y-b.y)*.05);points.push(v);}cable.geometry.setFromPoints(points);lamp.position.copy(p).add(new THREE.Vector3(0,.1,.3));lamp.target.position.copy(p).add(new THREE.Vector3(0,-2,1));$('percent').textContent=Math.round(progress*100)+' %';$('progress').value=Math.round(progress*1000);$('phase').textContent=progress===0?'En superficie':progress<.58?'Descendiendo':progress<.65?'Llegada al fondo':progress<1?'Dentro del canal':'Recorrido completo';}
+if(progress>.91){const before=positionAt(Math.max(.91,Math.min(.972,progress-.008))),after=positionAt(Math.min(.9799,progress+.008));const dx=after.x-before.x,dz=after.z-before.z;if(dx*dx+dz*dz>1e-8)routeYawTarget=Math.atan2(dx,dz)+Math.PI/2;}else{routeYawTarget=0;}const a=boatPos.clone().add(new THREE.Vector3(0,.1+openingSurfaceLift(progress),0)),b=p.clone().add(new THREE.Vector3(0,rovHalfHeight*rov.scale.x,0));const points=[];for(let i=0;i<32;i++){const t=i/31,v=a.clone().lerp(b,t);v.x+=Math.sin(t*Math.PI)*Math.min(1,(a.y-b.y)*.05);points.push(v);}cable.geometry.setFromPoints(points);lamp.position.copy(p).add(new THREE.Vector3(0,.1,.3));lamp.target.position.copy(p).add(new THREE.Vector3(0,-2,1));$('percent').textContent=Math.round(progress*100)+' %';$('progress').value=Math.round(progress*1000);$('phase').textContent=progress===0?'En superficie':progress<.58?'Descendiendo':progress<.65?'Llegada al fondo':progress<1?'Dentro del canal':'Recorrido completo';}
 $('play').onclick=()=>{if(progress>=1)progress=0;playing=!playing;$('play').textContent=playing?'Pausar':progress===0?'Iniciar descenso':'Continuar';};$('restart').onclick=()=>{playing=false;progress=0;updatePosition();$('play').textContent='Iniciar descenso';};$('progress').oninput=e=>{playing=false;progress=Number(e.target.value)/1000;updatePosition();$('play').textContent=progress===0?'Iniciar descenso':'Continuar';};$('contours').onchange=e=>contourGroup.visible=e.target.checked;$('overview').onclick=()=>{$('follow').checked=false;camera.position.set(36,12,48);controls.target.set(0,-10,0);};controls.addEventListener('start',()=>{$('follow').checked=false;});
 const cameraGoal=new THREE.Vector3(),targetGoal=new THREE.Vector3();
 const terrainCenter=new THREE.Vector3(0,-40,0);
@@ -635,20 +637,24 @@ function updateRovBubbles(dt,now){
  bubbleGeometry.attributes.position.needsUpdate=true;bubbleGeometry.attributes.bubbleAlpha.needsUpdate=true;bubbleGeometry.attributes.bubbleSize.needsUpdate=true;
 }
 
+let rovInViewport=true;
+new IntersectionObserver(entries=>{rovInViewport=entries[0].isIntersecting;}).observe(host);
 function animate(now){
  requestAnimationFrame(animate);const dt=Number.isFinite(now-last)?Math.max(0,Math.min((now-last)/1000,.05)):0;last=now;
- if(ship){ship.position.y=2.1+Math.sin(now*.00065)*.035;const surfaceFade=1-THREE.MathUtils.smoothstep(progress,.18,.26);ship.material.opacity=1;ship.visible=surfaceFade>.005;}
+ if(!rovInViewport||document.hidden)return;
+ if(ship){ship.position.y=2.1+openingSurfaceLift(progress)+Math.sin(now*.00065)*.035;const surfaceFade=1-THREE.MathUtils.smoothstep(progress,.075,.085);ship.material.opacity=1;ship.visible=surfaceFade>.005;}
  if(ready){
   if(!camera.position.toArray().every(Number.isFinite)){camera.position.copy(rov.position).add(new THREE.Vector3(4,2,7));controls.target.copy(rov.position);}
   updateDepthCounter(dt);
-  const inspectionScale=THREE.MathUtils.smoothstep(progress,.24,.34)*(1-THREE.MathUtils.smoothstep(progress,.59,.64));
+  const inspectionScale=THREE.MathUtils.smoothstep(progress,.19,.28)*(1-THREE.MathUtils.smoothstep(progress,.59,.64));
   const mobileCanyonFocus=host.clientWidth<=500?THREE.MathUtils.smoothstep(progress,.94,.98)*(1-THREE.MathUtils.smootherstep(progress,1.015,1.085)):0;
-  const displayScale=THREE.MathUtils.lerp(.55,1,inspectionScale);
+  const readingAmount=openingReadingAmount(progress);
+  const displayScale=THREE.MathUtils.lerp(THREE.MathUtils.lerp(.55,1.8,readingAmount),1,inspectionScale);
   rov.scale.setScalar(displayScale);
   rov.position.copy(keepRovAboveTerrain(positionAt(progress),displayScale));
   const cablePositions=cable.geometry.attributes.position;
   if(cablePositions){cablePositions.setXYZ(cablePositions.count-1,rov.position.x,rov.position.y+rovHalfHeight*displayScale,rov.position.z);cablePositions.needsUpdate=true;}
-  const close=THREE.MathUtils.smoothstep(progress,.24,.34)*(1-THREE.MathUtils.smoothstep(progress,.59,.64));
+  const close=THREE.MathUtils.smoothstep(progress,.19,.28)*(1-THREE.MathUtils.smoothstep(progress,.59,.64));
   const reveal=THREE.MathUtils.smoothstep(progress,.63,.77);
   const general=THREE.MathUtils.smoothstep(progress,.65,.80)*(1-THREE.MathUtils.smoothstep(progress,.86,.94));
   terrain.material.opacity=reveal;terrain.visible=reveal>.005;
@@ -660,7 +666,7 @@ function animate(now){
   contourGroup.children.forEach(line=>line.material.opacity=.55*reveal);
   const fitClose=Math.max(1.8,1.45/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*Math.min(camera.aspect,1.1)*.78));
   const comparison=THREE.MathUtils.smootherstep(progress,.425,.455)*(1-THREE.MathUtils.smootherstep(progress,.575,.595));
-  const travelDistance=THREE.MathUtils.lerp(52,10,THREE.MathUtils.smoothstep(progress,.91,.98));const distance=THREE.MathUtils.lerp(travelDistance,fitClose,close)*(1-comparison*(host.clientWidth<=500?.02:.10));
+  const travelDistance=THREE.MathUtils.lerp(52,10,THREE.MathUtils.smoothstep(progress,.91,.98));const distance=(progress<.34?travelDistance*Math.pow(fitClose/travelDistance,close):THREE.MathUtils.lerp(travelDistance,fitClose,close))*(1-comparison*(host.clientWidth<=500?.02:.10));
   targetGoal.copy(rov.position);targetGoal.y+=close>.2?.05:.6;
   const offset=new THREE.Vector3(distance*.55,THREE.MathUtils.lerp(distance*(.23+orbitPitch),distance*.035,close),distance);
   if(progress>=.64)offset.applyAxisAngle(new THREE.Vector3(0,1,0),orbitYaw);
@@ -733,6 +739,22 @@ function animate(now){
   const darkening=THREE.MathUtils.smoothstep(progress,1.13,1.22);
   terrain.material.color.set(0x6cbbce).lerp(new THREE.Color(0x24425d),darkening*.7);
   contourGroup.children.forEach(line=>line.material.opacity=.55*reveal*(1-darkening*.55));
+  // Durante la lectura el ROV pequeño desciende por delante de los párrafos.
+  if(readingAmount>0){
+   const readingProgress=THREE.MathUtils.clamp((progress-.08)/.145,0,1);
+   const viewDirection=cameraGoal.clone().sub(targetGoal),viewDistance=viewDirection.length();
+   const right=new THREE.Vector3(viewDirection.z,0,-viewDirection.x).normalize();
+   const up=new THREE.Vector3().crossVectors(viewDirection,right).normalize();
+   const shift=2*viewDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov)*.5)*(.28*readingProgress)*readingAmount*(1-THREE.MathUtils.smoothstep(progress,.19,.28));
+   cameraGoal.addScaledVector(up,shift);targetGoal.addScaledVector(up,shift);
+  }
+  // En pantallas anchas conserva la cobertura horizontal de la plataforma,
+  // acercando la cámara al relieve original, sin estirar la geografía.
+  const wideTerrainCover=host.clientWidth>800?THREE.MathUtils.smootherstep(progress,.64,.74)*(1-THREE.MathUtils.smootherstep(progress,1.015,1.09)):0;
+  if(wideTerrainCover>0){
+   const coverageDistance=THREE.MathUtils.lerp(1,800/host.clientWidth,wideTerrainCover);
+   cameraGoal.sub(targetGoal).multiplyScalar(coverageDistance).add(targetGoal);
+  }
   const smooth=1-Math.exp(-dt*4);camera.position.lerp(cameraGoal,smooth);controls.target.lerp(targetGoal,smooth);
   camera.lookAt(controls.target);
   // Sigue el rumbo por el arco más corto y conserva la orientación al detenerse.
@@ -777,9 +799,9 @@ function animate(now){
   marineMaterial.uniforms.lightForward.value.copy(forward);
   marineMaterial.uniforms.strength.value=strength;
   updateRovBubbles(dt,now);
-  $('light-toggle').hidden=close<.3||(inspecting&&frontal<.1);const closingFade=THREE.MathUtils.smoothstep(progress,1.20,1.30);$('scene-fade').style.opacity=closingFade;const comparisonCounterFade=THREE.MathUtils.smoothstep(progress,.425,.45)*(1-THREE.MathUtils.smoothstep(progress,.59,.615));$('depth-counter').style.opacity=(1-closingFade)*(1-Math.max(comparisonCounterFade,foamView,levelTour));$('depth-counter').style.marginTop=(host.clientWidth<=500?-130*comparison:0)+'px';
+  $('light-toggle').hidden=close<.3||(inspecting&&frontal<.1);const closingFade=THREE.MathUtils.smoothstep(progress,1.20,1.30);$('scene-fade').style.opacity=closingFade;const comparisonCounterFade=THREE.MathUtils.smoothstep(progress,.425,.45)*(1-THREE.MathUtils.smoothstep(progress,.59,.615));$('depth-counter').style.opacity=(1-closingFade)*(1-Math.max(comparisonCounterFade,foamView,levelTour,readingAmount));$('depth-counter').style.marginTop=(host.clientWidth<=500?-130*comparison:0)+'px';
  }
- controls.update();updateHorizon();updateStoryLabels();updateRovLengthLabel();updateRovHeightComparison();updateFoamCallout();updateThrusterCallout();updateUmbilicalCallout();updateComponentCallout();updateArmsCallout();renderer.render(scene,camera);
+ controls.update();updateOpeningReading();updateHorizon();updateStoryLabels();updateRovLengthLabel();updateRovHeightComparison();updateFoamCallout();updateThrusterCallout();updateUmbilicalCallout();updateComponentCallout();updateArmsCallout();renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);});
@@ -835,15 +857,33 @@ const horizonCanvas=document.createElement('canvas');
 horizonCanvas.setAttribute('aria-hidden','true');
 Object.assign(horizonCanvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'0'});
 host.prepend(horizonCanvas);
-Object.assign(renderer.domElement.style,{position:'relative',zIndex:'1'});
+Object.assign(renderer.domElement.style,{position:'relative',zIndex:'2'});
 $('light-toggle').style.zIndex='3';$('loading').style.zIndex='4';
+// El texto queda sobre el agua y debajo del lienzo transparente del ROV.
+const openingReading=document.createElement('section');openingReading.id='opening-reading';openingReading.setAttribute('aria-label','Presentación de la expedición');openingReading.hidden=true;
+const openingReadingCopy=document.createElement('div');openingReadingCopy.className='opening-reading-copy';
+for(const copy of openingParagraphs){const paragraph=document.createElement('p');paragraph.textContent=copy;openingReadingCopy.appendChild(paragraph);}
+openingReading.appendChild(openingReadingCopy);host.appendChild(openingReading);
+function openingSurfaceLift(value){return 60*THREE.MathUtils.smootherstep(value,.015,.08);}
+function openingReadingAmount(value){return THREE.MathUtils.smootherstep(value,.075,.085)*(1-THREE.MathUtils.smootherstep(value,.225,.24));}
+function updateOpeningReading(){
+ const amount=openingReadingAmount(progress),active=amount>.001;
+ openingReading.hidden=!active;
+ renderer.domElement.style.pointerEvents=active?'none':'';
+ if(!active)return;
+ const h=host.clientHeight,travel=h+openingReadingCopy.offsetHeight+80;
+ const readingProgress=THREE.MathUtils.clamp((progress-.08)/.145,0,1);
+ openingReading.style.opacity=String(amount);
+ openingReadingCopy.style.transform=`translateY(${h+40-readingProgress*travel}px)`;
+}
 const horizonContext=horizonCanvas.getContext('2d');
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let horizonPaintTime=0,lastSurfaceY=NaN;
 function updateHorizon(){
  camera.updateMatrixWorld();
  const w=host.clientWidth,h=host.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
- const surfaceY=progress>=.26?-12:(ready?(1-boatPos.clone().project(camera).y)/2:.5)*h;
+ const naturalSurfaceY=ready?(1-boatPos.clone().add(new THREE.Vector3(0,openingSurfaceLift(progress),0)).project(camera).y)/2*h:.5*h;
+ const surfaceY=THREE.MathUtils.lerp(naturalSurfaceY,-12,THREE.MathUtils.smootherstep(progress,.225,.24));
  const now=performance.now();
  if(now-horizonPaintTime<32&&Math.abs(surfaceY-lastSurfaceY)<.3)return;
  horizonPaintTime=now;lastSurfaceY=surfaceY;
@@ -1061,7 +1101,7 @@ function updateStoryLabels(){
  const typedCount=calmMotion?introCopy.length:Math.min(introCopy.length,Math.floor((performance.now()-introTypingStarted)/42));
  if(typedCount!==introTypedCount){$('intro-typed').textContent=introCopy.slice(0,typedCount);introTypedCount=typedCount;}
  intro.style.top=Math.max(100,(1-shipTop.y)*h/2-60)+'px';
- intro.style.opacity=1-THREE.MathUtils.smoothstep(progress,.035,.14);
+ intro.style.opacity=1-THREE.MathUtils.smoothstep(progress,.025,.06);
  const label=$('rov-name'),point=rov.position.clone().project(camera);
  const hint=$('descent-hint');
  hint.style.left=((point.x+1)*w/2)+'px';
@@ -1075,7 +1115,7 @@ function updateStoryLabels(){
  if(progress<.035)rovNameStarted=0;
  const elapsed=rovNameStarted?(performance.now()-rovNameStarted)/1000:0;
  const timedFade=1-THREE.MathUtils.smoothstep(elapsed,1.5,3);
- label.style.opacity=labelAlpha*.65*timedFade;
+ label.style.opacity=labelAlpha*.65*timedFade*(1-openingReadingAmount(progress));
  const inspection=$('rov-inspection-caption');
  const inspectionCount=calmMotion?rovInspectionCopy.length:Math.floor(THREE.MathUtils.clamp((storyScrollProgress-.365)/.07,0,1)*(rovInspectionCopy.length+1));
  inspection.textContent=rovInspectionCopy.slice(0,inspectionCount);
@@ -1120,15 +1160,22 @@ function updateStoryLabels(){
  ['ameghino-system','brown-system'].forEach((id,i)=>{
   const feature=referenceData.features[i];const q=new THREE.Vector3(feature.x,height(feature.x,feature.z)+.04,feature.z).project(camera);
   const x=(q.x+1)*w/2,y=(1-q.y)*h/2;
-  const group=$(id),labelX=THREE.MathUtils.clamp(x-Math.min(180,w*.29),18,Math.max(18,w-150)),labelY=THREE.MathUtils.clamp(y-12,32,h-48);
+  const group=$(id);let labelX=THREE.MathUtils.clamp(x-Math.min(180,w*.29),18,Math.max(18,w-150)),labelY=THREE.MathUtils.clamp(y-12,32,h-48);
   group.style.opacity=q.z>=-1&&q.z<=1&&x>=0&&x<=w&&y>=0&&y<=h?'1':'0';
   const line=group.querySelector('line'),dot=group.querySelector('circle'),text=group.querySelector('text');
-  const lines=canyonNames[i],nameElapsed=canyonTypingElapsed-canyonNameStart[i],typed=calmMotion?lines.join('').length:Math.max(0,Math.floor(nameElapsed/canyonCharacterMs));
+  const closeBrown=i===1&&progress<1.005;
+  const lines=closeBrown?['Cañón Almirante Brown','']:canyonNames[i],nameElapsed=canyonTypingElapsed-(closeBrown?canyonTraceStart[1]+150:canyonNameStart[i]),typed=closeBrown?(nameElapsed>=0?lines.join('').length:0):(calmMotion?lines.join('').length:Math.max(0,Math.floor(nameElapsed/canyonCharacterMs)));
   let remaining=typed;
   text.querySelectorAll('tspan').forEach((span,j)=>{span.textContent=lines[j].slice(0,Math.max(0,remaining));remaining-=lines[j].length;});
   // Los textos se centran sobre dos flechas estrictamente horizontales.
   const trace=canyonTraceGraphics[i][0],anchor=trace.points[Math.round((trace.points.length-1)*(i===0?.42:.40))].clone().project(camera);
   const targetX=(anchor.x+1)*w/2,targetY=(1-anchor.y)*h/2;
+  if(closeBrown){
+   const start=trace.points[0].clone().project(camera);
+   labelX=THREE.MathUtils.clamp((start.x+1)*w/2,18,Math.max(18,w-210));
+   labelY=THREE.MathUtils.clamp((1-start.y)*h/2-22,32,h-48);
+   group.style.opacity=trace.points.some(p=>{const q=p.clone().project(camera);return q.z>=-1&&q.z<=1&&Math.abs(q.x)<=1&&Math.abs(q.y)<=1;})?'1':'0';
+  }
   const labelBounds=text.getBBox(),rightward=targetX>labelX+labelBounds.width*.5;
   const alignedY=targetY-labelBounds.y-labelBounds.height*.5;
   const textY=THREE.MathUtils.lerp(labelY,alignedY,THREE.MathUtils.smootherstep(progress,1.005,1.025));

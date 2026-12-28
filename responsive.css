@@ -1,0 +1,25 @@
+/* Escenas a ancho de pantalla; columnas editoriales independientes. */
+@media(min-width:601px){
+ #scroll-track{width:100%;max-width:none;margin:0}
+ #scroll-track #depth-counter{right:clamp(24px,3vw,64px)}
+ #scroll-track #light-toggle{right:clamp(24px,3vw,64px)}
+ #view #canyon-depth-profile{width:84%;max-width:1000px}
+ #animals .animals-journey{width:100%;max-width:none}
+ #animals .animals-sticky{grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:clamp(24px,4vw,76px);padding-inline:clamp(40px,6vw,112px)}
+ #animals .animals-prev{left:clamp(8px,1.5vw,28px)}
+ #animals .animals-next{right:clamp(8px,1.5vw,28px)}
+}
+@media(max-width:600px){
+ #scroll-track{width:min(100%,400px);max-width:400px;margin-inline:auto}
+ #animals .animals-journey{max-width:400px;margin-inline:auto}
+}
+
+/* Presentación del ROV: ubicación indicada en la referencia de desktop. */
+@media(min-width:1000px){
+ #scroll-track #rov-inspection-caption{left:10.5%;top:35.5%}
+}
+
+/* Acerca las fichas al animal en pantallas amplias. */
+@media(min-width:1000px){
+ #animals .animals-card{left:clamp(-48px,-3vw,-24px)}
+}
