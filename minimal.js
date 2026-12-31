@@ -2,6 +2,7 @@ import {openingParagraphs} from './editorial/opening.js?v=apertura-v22';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from './vendor/meshopt_decoder.mjs';
 const openingMetersPerUnit=110.6/15;
 const inspectionDepthMeters=(14-.6)*openingMetersPerUnit;
 // El nombre se pinta en el material original: no agrega geometría ni placas.
@@ -428,7 +429,7 @@ const oceanGroup=new THREE.Group();oceanGroup.visible=false;const water=new THRE
 const edgeGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-80,0,0),new THREE.Vector3(80,0,0)]);const surfaceEdge=new THREE.Line(edgeGeo,new THREE.LineBasicMaterial({color:0x66cbdc,transparent:true,opacity:.4}));oceanGroup.add(surfaceEdge);
 const cable=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:32},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:0xb8dae1,transparent:true,opacity:.75}));scene.add(cable);cable.frustumCulled=false;
 const lamp=new THREE.SpotLight(0xc0f5f3,20,10,Math.PI/4,.6,1);
-let userYaw=0,userPitch=0,orbitYaw=0,orbitPitch=0,lightsOn=true,lightStrength=0,routeYawTarget=0,rovHalfHeight=.55,rovRadius=.72;let surfaceMarker,frontLights,canyonHatching,canyonSearchLights,rovDimensionModel;let geographyData,referenceData,referenceAreaData,terrainBins;let terrain,rov,ship,grid,route=[],routeDepths=[],boatPos=new THREE.Vector3(),playing=false,progress=0,last=performance.now(),ready=false;const contourGroup=new THREE.Group();scene.add(contourGroup);contourGroup.visible=false;
+const orbitYaw=0,orbitPitch=0;let userYaw=0,lightsOn=true,lightStrength=0,routeYawTarget=0,rovHalfHeight=.55,rovRadius=.72;let surfaceMarker,frontLights,canyonHatching,canyonSearchLights,rovDimensionModel;let geographyData,referenceData,referenceAreaData,terrainBins;let terrain,rov,ship,grid,route=[],routeDepths=[],boatPos=new THREE.Vector3(),playing=false,progress=0,last=performance.now(),ready=false;const contourGroup=new THREE.Group();scene.add(contourGroup);contourGroup.visible=false;
 function floats(b){return new Float32Array(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);}
 function buildTerrainLookup(){
  const cells=64,p=grid.positions;grid.xmin=Infinity;grid.xmax=-Infinity;grid.zmin=Infinity;grid.zmax=-Infinity;
@@ -458,7 +459,7 @@ function terrainSample(x,z){
 function height(x,z){return terrainSample(x,z).y;}
 function buildContours(){const p=grid.positions;const segments=[];for(let depth=250;depth<=6000;depth+=250){const level=-40+(geographyData.depth_datum_m-depth)/geographyData.horizontal_m_per_unit*6;for(let y=0;y<grid.ny-1;y++)for(let x=0;x<grid.nx-1;x++){const ids=[y*grid.nx+x,y*grid.nx+x+1,(y+1)*grid.nx+x+1,(y+1)*grid.nx+x],pts=[];for(let k=0;k<4;k++){const a=ids[k]*3,b=ids[(k+1)%4]*3,ha=p[a+1],hb=p[b+1];if((ha<level)!==(hb<level)){const t=(level-ha)/(hb-ha);pts.push([THREE.MathUtils.lerp(p[a],p[b],t),level+.035,THREE.MathUtils.lerp(p[a+2],p[b+2],t)]);}}if(pts.length===2)segments.push(...pts[0],...pts[1]);else if(pts.length===4)segments.push(...pts[0],...pts[1],...pts[2],...pts[3]);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(segments,3));contourGroup.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xa4d9df,transparent:true,opacity:.55})));}
 try{
-const [data,gltf,shipTex,deepRoute,geography,references,referenceArea]=await Promise.all([fetch('assets/terrain-calibrated.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar el terreno');return r.json();}),new GLTFLoader().loadAsync('assets/rov.glb?v=20261220-cinco-propulsores-v49'),new THREE.TextureLoader().loadAsync('assets/falkor.png'),fetch('assets/route-calibrated.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar el recorrido');return r.json();}),fetch('assets/geography.json').then(r=>r.json()),fetch('assets/canyon-references.json').then(r=>r.json()),fetch('assets/reference-area.json').then(r=>r.json())]);
+const [data,gltf,shipTex,deepRoute,geography,references,referenceArea]=await Promise.all([fetch('assets/terrain-calibrated.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar el terreno');return r.json();}),new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/rov.glb?v=sin-perdida-v33'),new THREE.TextureLoader().loadAsync('assets/falkor.png'),fetch('assets/route-calibrated.json').then(r=>{if(!r.ok)throw Error('No se pudo cargar el recorrido');return r.json();}),fetch('assets/geography.json').then(r=>r.json()),fetch('assets/canyon-references.json').then(r=>r.json()),fetch('assets/reference-area.json').then(r=>r.json())]);
 geographyData=geography;referenceData=references;referenceAreaData=referenceArea;
 const p=floats(data.positions);for(let i=1;i<p.length;i+=3)p[i]=p[i]*6-40;
 grid={...data,positions:p,xmin:p[0],xmax:p[(data.nx-1)*3],zmin:p[2],zmax:p[(data.ny-1)*data.nx*3+2]};
@@ -776,7 +777,7 @@ function animate(now){
    const sweepDirection=canyonSweep?canyonSweep.aim.clone().sub(rov.position):null;
    let desiredYaw=(sweepDirection?Math.atan2(sweepDirection.z,-sweepDirection.x)-rov.rotation.y:(inspecting?cameraYaw+turn*Math.PI*2:0))+userYaw*(1-Math.max(detailView,armsView));
    if(canyonSweep)desiredYaw=canyonSweep.yaw-rov.rotation.y+userYaw;
-   const desiredPitch=sweepDirection?-Math.atan2(sweepDirection.y,Math.hypot(sweepDirection.x,sweepDirection.z)):userPitch*(1-levelTour);
+   const desiredPitch=sweepDirection?-Math.atan2(sweepDirection.y,Math.hypot(sweepDirection.x,sweepDirection.z)):0;
    vehicle.rotation.order='YXZ';vehicle.rotation.x=0;
    if(canyonSweep)vehicle.rotation.z=desiredPitch;
    else vehicle.rotation.z+=(desiredPitch-vehicle.rotation.z)*(1-Math.exp(-dt*4));
@@ -850,7 +851,21 @@ function scrollPosition(event){
  updateWaterColor();updatePosition();
 }
 addEventListener('scroll',scrollPosition,{passive:true});addEventListener('resize',scrollPosition);scrollPosition();
-let drag=null;renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};if(e.pointerType==='mouse')renderer.domElement.setPointerCapture(e.pointerId);});renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(e.pointerType==='mouse'||Math.abs(dx)>Math.abs(dy)){if(progress>=.64){orbitYaw+=dx*.01;orbitPitch=THREE.MathUtils.clamp(orbitPitch+dy*.003,-.15,.8);}else{userYaw+=dx*.012;userPitch=THREE.MathUtils.clamp(userPitch+dy*.006,-.7,.7);}}drag={x:e.clientX,y:e.clientY};});for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,()=>drag=null);
+// El arrastre sólo gira el ROV sobre su eje vertical, sin inclinarlo ni mover la cámara.
+let drag=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.button>0)return;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,active:false};
+ if(e.pointerType==='mouse')renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const horizontal=Math.abs(e.clientX-drag.startX),vertical=Math.abs(e.clientY-drag.startY);
+ if(!drag.active&&horizontal>4&&horizontal>vertical*1.1)drag.active=true;
+ if(drag.active)userYaw+=(e.clientX-drag.x)*.012;
+ drag.x=e.clientX;drag.y=e.clientY;
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
 document.getElementById('light-toggle').onclick=()=>{lightsOn=!lightsOn;if(frontLights)frontLights.visible=lightsOn;document.getElementById('light-toggle').setAttribute('aria-pressed',String(lightsOn));document.getElementById('light-toggle').setAttribute('aria-label',lightsOn?'Apagar luces del ROV':'Encender luces del ROV');};
 
 const horizonCanvas=document.createElement('canvas');
