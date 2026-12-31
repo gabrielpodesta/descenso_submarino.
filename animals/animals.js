@@ -1,5 +1,5 @@
 import {closing} from './closing.js?v=short-v28';
-import {bindAnimalGestures} from './gestures.js';
+import {bindAnimalGestures} from './gestures.js?v=gestos-v32';
 import {intro} from './editorial.js?v=parrafos-v21';
 import {animals} from './data.js?v=loki-v17';
 
@@ -27,10 +27,10 @@ root.appendChild(closingSection);
 const $=s=>root.querySelector(s),journey=$('.animals-journey'),visual=$('.animals-visual'),object=$('.animals-object'),photo=$('.animals-photo'),card=$('.animals-card'),status=$('.animals-status');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
-let current=-1,progress=0,visible=false,dirty=true,THREE,loader,renderer,scene,camera,activeObject,initPromise,lastFrame=0;
+let current=-1,progress=0,visible=false,dirty=true,THREE,loader,renderer,scene,camera,activeObject,initPromise;
 let gestureController,pepinoFill;
 const mobileLayout=matchMedia('(max-width:600px)');
-const maxZoom=()=>mobileLayout.matches?1.6:2.8;
+const maxZoom=()=>mobileLayout.matches?2:2.8;
 const presentationScale=()=>mobileLayout.matches?1.24:1.22;
 let pose={x:0,y:0,zoom:1};
 const models=new Map(),pending=new Map();
@@ -38,7 +38,7 @@ const models=new Map(),pending=new Map();
 function updateInteraction(){
  const model=!!animals[current]?.model;
  visual.classList.toggle('is-rotating',model);
- visual.setAttribute('aria-label',model?(mobileLayout.matches?'Arrastrá para girar. Pellizcá con dos dedos para ampliar.':'Arrastrá para girar. Usá más y menos para ampliar.'):(mobileLayout.matches?'Imagen del animal. Pellizcá con dos dedos para ampliar.':'Imagen del animal. Usá más y menos para ampliar.'));
+ visual.setAttribute('aria-label',model?(mobileLayout.matches?'Arrastrá para girar. Con dos dedos podés girar y ampliar.':'Arrastrá para girar. Usá más y menos para ampliar.'):(mobileLayout.matches?'Imagen del animal. Pellizcá con dos dedos para ampliar.':'Imagen del animal. Usá más y menos para ampliar.'));
  $('.animals-rotate-symbol').hidden=!model;
  $('.animals-instructions').hidden=model;
  $('.animals-instructions').textContent=model?'':'Imagen de referencia';
@@ -67,7 +67,7 @@ function failed(error){console.error('Visor de animales:',error);if(current===2)
 function ensureScene(){
  if(initPromise)return initPromise;
  initPromise=(async()=>{
-  const [three,addon]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js')]);THREE=three;loader=new addon.GLTFLoader();
+  const [three,addon,meshopt]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('../vendor/meshopt_decoder.mjs')]);THREE=three;loader=new addon.GLTFLoader().setMeshoptDecoder(meshopt.MeshoptDecoder);
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.01,100);camera.position.z=3;
   renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
@@ -80,27 +80,30 @@ function ensureScene(){
  })();return initPromise;
 }
 async function loadModel(index){
- if(models.has(index)){if(current===index)showModel(models.get(index));return;}
- if(pending.has(index))return pending.get(index);
+ const mobile=mobileLayout.matches,key=`${mobile?'mobile':'desktop'}:${index}`;
+ const selected=()=>current===index&&mobileLayout.matches===mobile;
+ if(models.has(key)){if(selected())showModel(models.get(key));return;}
+ if(pending.has(key))return pending.get(key);
  const task=(async()=>{
-  const gltf=await loader.loadAsync(`assets/animals/models/${animals[index].model}`);
+  const gltf=await loader.loadAsync(`assets/animals/models/${mobile?'mobile/':''}${animals[index].model}?v=sin-perdida-v35`);
   gltf.scene.traverse(n=>{if(!n.isMesh)return;for(const m of(Array.isArray(n.material)?n.material:[n.material])){if(!m?.isMeshStandardMaterial)continue;m.metalness=0;if(index===0)m.aoMapIntensity=.35;m.roughness=Math.max(.55,m.roughness);if(index===1){m.transparent=false;m.opacity=1;m.depthWrite=true;m.side=THREE.DoubleSide;}m.needsUpdate=true;}});
   const box=new THREE.Box3().setFromObject(gltf.scene),size=box.getSize(new THREE.Vector3()),length=size.length();
   if(!Number.isFinite(length)||length<=0)throw Error('Modelo vacío');
-  const group=new THREE.Group();gltf.scene.position.sub(box.getCenter(new THREE.Vector3()));group.add(gltf.scene);group.scale.setScalar(2/length);group.userData.size=size.multiplyScalar(2/length);models.set(index,group);
-  if(current===index)showModel(group);
- })().catch(error=>{if(current===index)failed(error);else console.error('Modelo de referencia:',error);}).finally(()=>pending.delete(index));pending.set(index,task);return task;
+  const group=new THREE.Group();gltf.scene.position.sub(box.getCenter(new THREE.Vector3()));group.add(gltf.scene);group.scale.setScalar(2/length);group.userData.size=size.multiplyScalar(2/length);group.userData.mobile=mobile;models.set(key,group);
+  if(selected())showModel(group);
+ })().catch(error=>{if(selected())failed(error);else console.error('Modelo de referencia:',error);}).finally(()=>pending.delete(key));pending.set(key,task);return task;
 }
 function showModel(group){
  if(activeObject)scene.remove(activeObject);activeObject=group;scene.add(group);photo.hidden=true;renderer.domElement.hidden=false;status.textContent='';dirty=true;
 }
-function preloadNext(){const next=current+1;if(animals[next]?.model)ensureScene().then(()=>loadModel(next)).catch(()=>{});}
+function preloadNext(){if(mobileLayout.matches)return;const next=current+1;if(animals[next]?.model)ensureScene().then(()=>loadModel(next)).catch(()=>{});}
 function resize(){
  pose.zoom=clamp(pose.zoom,.7,maxZoom());
  if(renderer){
   const w=visual.clientWidth,h=Math.max(1,visual.clientHeight),overscan=mobileLayout.matches?2:3;
   // Lienzo transparente más amplio que la columna: el animal puede salir de ella.
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(3600000/(w*h*overscan*overscan))));
+  const pixelBudget=mobileLayout.matches?1100000:3600000,maxPixelRatio=mobileLayout.matches?1.25:1.5;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,maxPixelRatio,Math.sqrt(pixelBudget/(w*h*overscan*overscan))));
   renderer.setSize(w*overscan,h*overscan,false);
   Object.assign(renderer.domElement.style,{width:(overscan*100)+'%',height:(overscan*100)+'%',left:((1-overscan)*50)+'%',top:((1-overscan)*50)+'%'});
   camera.aspect=w/h;camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(42)/2)*overscan));camera.updateProjectionMatrix();
@@ -108,7 +111,7 @@ function resize(){
  dirty=true;
 }
 new ResizeObserver(resize).observe(visual);
-mobileLayout.addEventListener('change',()=>{resize();updateInteraction();});
+mobileLayout.addEventListener('change',()=>{resize();updateInteraction();if(animals[current]?.model)ensureScene().then(()=>loadModel(current)).catch(failed);});
 function scrollUpdate(){
  const r=journey.getBoundingClientRect(),travel=Math.max(1,r.height-innerHeight),total=animals.length;
  visible=r.top<innerHeight&&r.bottom>0;
@@ -148,8 +151,8 @@ gestureController=bindAnimalGestures(visual,{
  getPose:()=>pose,setPose:value=>{pose=value;dirty=true;},canRotate:()=>!!animals[current]?.model,
  getMaxZoom:maxZoom,onInteracted:()=>{},onReset:()=>{resetPose();updateInteraction();}
 });
-function frame(time){
- requestAnimationFrame(frame);if(!visible||document.hidden||!dirty||time-lastFrame<30)return;lastFrame=time;dirty=false;
+function frame(){
+ requestAnimationFrame(frame);if(!visible||document.hidden||!dirty)return;dirty=false;
  if(!photo.hidden)photo.style.transform=`scale(${pose.zoom*presentationScale()})`;
  if(renderer&&activeObject&&!renderer.domElement.hidden){activeObject.rotation.set(pose.x,pose.y,0);if(pose.z)activeObject.rotateOnWorldAxis(new THREE.Vector3(0,0,1),pose.z);const d=activeObject.userData.size;const vertical=THREE.MathUtils.degToRad(42)/2,horizontal=Math.atan(Math.tan(vertical)*camera.aspect);const fit=Math.max((d.x*.5+d.z*.18)/Math.tan(horizontal),(d.y*.5+d.z*.10)/Math.tan(vertical))+d.z*.5;camera.position.z=fit*1.08;camera.zoom=pose.zoom*presentationScale();renderer.toneMappingExposure=current===0?1.55:1;pepinoFill.visible=current===0;camera.updateProjectionMatrix();renderer.render(scene,camera);}
 }

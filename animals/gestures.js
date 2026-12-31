@@ -1,34 +1,53 @@
-// Un dedo horizontal gira; el desplazamiento vertical queda a cargo de la página.
-// El pellizco se resuelve con Touch Events para conservar compatibilidad con Safari.
+// Un dedo horizontal gira; el movimiento vertical conserva el scroll de lectura.
+// Con dos dedos, el centro del gesto gira y su separación controla el zoom.
 export function bindAnimalGestures(surface,{getPose,setPose,canRotate,getMaxZoom,onInteracted,onReset}){
  let drag=null,pinch=null;
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
- const distance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+ const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ const angle=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX);
+ const center=t=>({x:(t[0].clientX+t[1].clientX)*.5,y:(t[0].clientY+t[1].clientY)*.5});
+ const startDrag=(p,id,active=false)=>({id,x:p.clientX,y:p.clientY,startX:p.clientX,startY:p.clientY,active,scrolling:false});
  function reset(){drag=null;pinch=null;}
- surface.addEventListener('pointerdown',e=>{
-  if(e.target.closest?.('button')||e.button>0||pinch)return;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,active:e.pointerType==='mouse'};
-  surface.setPointerCapture?.(e.pointerId);
- });
- surface.addEventListener('pointermove',e=>{
-  if(!drag||drag.id!==e.pointerId||pinch)return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!drag.active&&Math.abs(e.clientX-drag.startX)>8&&Math.abs(e.clientX-drag.startX)>Math.abs(e.clientY-drag.startY)*1.3)drag.active=true;
-  if(drag.active&&canRotate()){
-   const p=getPose();setPose({...p,y:p.y+dx*.009,x:clamp(p.x+dy*.009,-1.3,1.3)});onInteracted();
+ function moveDrag(point,event){
+  if(!drag||pinch)return;
+  const totalX=point.clientX-drag.startX,totalY=point.clientY-drag.startY;
+  if(!drag.active&&!drag.scrolling){
+   if(Math.abs(totalX)>=4&&Math.abs(totalX)>Math.abs(totalY)*1.05)drag.active=true;
+   else if(Math.abs(totalY)>=8&&Math.abs(totalY)>Math.abs(totalX)*1.2)drag.scrolling=true;
   }
-  drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.active&&canRotate()){
+   if(event.cancelable)event.preventDefault();
+   const p=getPose();setPose({...p,y:p.y+(point.clientX-drag.x)*.01,x:clamp(p.x+(point.clientY-drag.y)*.01,-1.3,1.3)});onInteracted();
+  }
+  drag.x=point.clientX;drag.y=point.clientY;
+ }
+ // Mouse y lápiz; los dedos se manejan juntos con Touch Events, sin duplicarlos.
+ surface.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||e.target.closest?.('button')||e.button>0||pinch)return;
+  drag=startDrag(e,e.pointerId,true);surface.setPointerCapture?.(e.pointerId);
  });
- for(const name of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(name,e=>{if(drag?.id===e.pointerId)drag=null;});
+ surface.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||drag?.id!==e.pointerId)return;moveDrag(e,e);});
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(name,e=>{if(e.pointerType!=='touch'&&drag?.id===e.pointerId)drag=null;});
  surface.addEventListener('touchstart',e=>{
+  if(e.target.closest?.('button'))return;
+  if(e.touches.length===1){drag=startDrag(e.touches[0],'touch');return;}
   if(e.touches.length!==2)return;
-  e.preventDefault();drag=null;pinch={distance:Math.max(1,distance(e.touches)),zoom:getPose().zoom};
+  if(e.cancelable)e.preventDefault();drag=null;
+  pinch={angle:angle(e.touches),distance:Math.max(1,distance(e.touches)),center:center(e.touches),pose:{...getPose()}};
  },{passive:false});
  surface.addEventListener('touchmove',e=>{
+  if(e.touches.length===1){moveDrag(e.touches[0],e);return;}
   if(e.touches.length!==2||!pinch)return;
-  e.preventDefault();const p=getPose();setPose({...p,zoom:clamp(pinch.zoom*distance(e.touches)/pinch.distance,.7,getMaxZoom())});onInteracted();
+  if(e.cancelable)e.preventDefault();
+  const p=getPose(),c=center(e.touches),rotating=canRotate(),turn=angle(e.touches)-pinch.angle;
+  const twist=Math.atan2(Math.sin(turn),Math.cos(turn));
+  setPose({...p,zoom:clamp(pinch.pose.zoom*distance(e.touches)/pinch.distance,.7,getMaxZoom()),
+   x:rotating?clamp(pinch.pose.x+(c.y-pinch.center.y)*.01,-1.3,1.3):p.x,
+   y:rotating?pinch.pose.y+(c.x-pinch.center.x)*.01:p.y,
+   z:rotating?(pinch.pose.z||0)-twist:p.z});onInteracted();
  },{passive:false});
- for(const name of ['touchend','touchcancel'])surface.addEventListener(name,e=>{if(e.touches.length<2)pinch=null;drag=null;});
+ surface.addEventListener('touchend',e=>{pinch=null;drag=e.touches.length===1?startDrag(e.touches[0],'touch'):null;});
+ surface.addEventListener('touchcancel',reset);
  surface.addEventListener('dblclick',e=>{if(!e.target.closest?.('button')){reset();onReset();}});
  return{reset};
 }
