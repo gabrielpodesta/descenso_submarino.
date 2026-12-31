@@ -1,7 +1,7 @@
 import {closing} from './closing.js?v=short-v28';
 import {bindAnimalGestures} from './gestures.js?v=gestos-v32';
 import {intro} from './editorial.js?v=parrafos-v21';
-import {animals} from './data.js?v=loki-v17';
+import {animals} from './data.js?v=sin-preview-v36';
 
 const root=document.querySelector('#animals');
 root.innerHTML=`<header class="animals-intro"><p class="animals-eyebrow">${intro.eyebrow}</p><h2 id="animals-title">${intro.title}</h2>${[intro.copy,...intro.paragraphs].map(copy=>`<p class="animals-intro-copy">${copy}</p>`).join('')}</header>
@@ -56,14 +56,15 @@ function select(index){
  $('.animals-meta').innerHTML=facts.join('');
  updateInteraction();
  $('.animals-prev').disabled=index===0;$('.animals-next').disabled=index===animals.length-1;
- photo.src=`assets/animals/images/${a.image}`;photo.alt=a.name;photo.hidden=index===2&&!!a.model;
+ photo.hidden=true;photo.removeAttribute('src');photo.alt=a.name;
+ if(a.image){photo.src=`assets/animals/images/${a.image}`;photo.hidden=false;}
  if(activeObject){scene.remove(activeObject);activeObject=null;}
  if(renderer)renderer.domElement.hidden=true;
  status.textContent=index===2&&a.model?'Cargando modelo 3D…':'';
  if(a.model){ensureScene().then(()=>loadModel(index)).catch(failed);}
  if(visible)preloadNext();
 }
-function failed(error){console.error('Visor de animales:',error);if(current===2){photo.hidden=true;status.textContent='No se pudo cargar el modelo 3D';}else{status.textContent='Se muestra la imagen de referencia';}}
+function failed(error){console.error('Visor de animales:',error);if(!animals[current]?.image){photo.hidden=true;status.textContent='No se pudo cargar el modelo 3D';}else{status.textContent='Se muestra la imagen de referencia';}}
 function ensureScene(){
  if(initPromise)return initPromise;
  initPromise=(async()=>{
@@ -94,7 +95,9 @@ async function loadModel(index){
  })().catch(error=>{if(selected())failed(error);else console.error('Modelo de referencia:',error);}).finally(()=>pending.delete(key));pending.set(key,task);return task;
 }
 function showModel(group){
- if(activeObject)scene.remove(activeObject);activeObject=group;scene.add(group);photo.hidden=true;renderer.domElement.hidden=false;status.textContent='';dirty=true;
+ if(activeObject)scene.remove(activeObject);activeObject=group;scene.add(group);photo.hidden=true;
+ // Preparar el primer fotograma antes de mostrar el lienzo evita destellos del animal anterior.
+ renderer.domElement.hidden=true;renderModel();renderer.domElement.hidden=false;status.textContent='';dirty=true;
 }
 function preloadNext(){if(mobileLayout.matches)return;const next=current+1;if(animals[next]?.model)ensureScene().then(()=>loadModel(next)).catch(()=>{});}
 function resize(){
@@ -154,6 +157,9 @@ gestureController=bindAnimalGestures(visual,{
 function frame(){
  requestAnimationFrame(frame);if(!visible||document.hidden||!dirty)return;dirty=false;
  if(!photo.hidden)photo.style.transform=`scale(${pose.zoom*presentationScale()})`;
- if(renderer&&activeObject&&!renderer.domElement.hidden){activeObject.rotation.set(pose.x,pose.y,0);if(pose.z)activeObject.rotateOnWorldAxis(new THREE.Vector3(0,0,1),pose.z);const d=activeObject.userData.size;const vertical=THREE.MathUtils.degToRad(42)/2,horizontal=Math.atan(Math.tan(vertical)*camera.aspect);const fit=Math.max((d.x*.5+d.z*.18)/Math.tan(horizontal),(d.y*.5+d.z*.10)/Math.tan(vertical))+d.z*.5;camera.position.z=fit*1.08;camera.zoom=pose.zoom*presentationScale();renderer.toneMappingExposure=current===0?1.55:1;pepinoFill.visible=current===0;camera.updateProjectionMatrix();renderer.render(scene,camera);}
+ if(renderer&&activeObject&&!renderer.domElement.hidden)renderModel();
+}
+function renderModel(){
+ activeObject.rotation.set(pose.x,pose.y,0);if(pose.z)activeObject.rotateOnWorldAxis(new THREE.Vector3(0,0,1),pose.z);const d=activeObject.userData.size;const vertical=THREE.MathUtils.degToRad(42)/2,horizontal=Math.atan(Math.tan(vertical)*camera.aspect);const fit=Math.max((d.x*.5+d.z*.18)/Math.tan(horizontal),(d.y*.5+d.z*.10)/Math.tan(vertical))+d.z*.5;camera.position.z=fit*1.08;camera.zoom=pose.zoom*presentationScale();renderer.toneMappingExposure=current===0?1.55:1;pepinoFill.visible=current===0;camera.updateProjectionMatrix();renderer.render(scene,camera);
 }
 scrollUpdate();requestAnimationFrame(frame);
